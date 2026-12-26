@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Contact;
 
 use Linker\Commerce\Cache\DynamicHtml;
+use Linker\Commerce\Inquiry\BillingFields;
 use Linker\Commerce\Protection\Identity;
 use WP_Error;
 use WP_REST_Request;
@@ -17,13 +18,13 @@ use WP_REST_Response;
 
 /** Binds the public form to the browser on first interaction. */
 final class SessionEndpoint {
-	public const NAMESPACE = 'linker/v1';
-	public const ROUTE     = '/contact-session';
+	public const REST_NAMESPACE = 'linker/v1';
+	public const ROUTE          = '/contact-session';
 
 	/** Register the same-origin session bootstrap. */
 	public function register_routes(): void {
 		register_rest_route(
-			self::NAMESPACE,
+			self::REST_NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => 'POST',
@@ -46,16 +47,7 @@ final class SessionEndpoint {
 		if ( ! Identity::ensure_browser_cookie() ) {
 			return new WP_Error( 'linker_contact_session_unavailable', 'Contact session unavailable.', array( 'status' => 503 ) );
 		}
-		$customer = null;
-		if ( is_user_logged_in() ) {
-			$user     = wp_get_current_user();
-			$name     = trim( (string) $user->first_name . ' ' . (string) $user->last_name );
-			$customer = array(
-				'name'    => '' !== $name ? $name : trim( $user->display_name ),
-				'email'   => (string) $user->user_email,
-				'company' => (string) get_user_meta( $user->ID, 'billing_company', true ),
-			);
-		}
+		$customer = is_user_logged_in() ? BillingFields::reply_details() : null;
 		return self::private_response(
 			array(
 				'nonce'     => wp_create_nonce( FormFields::NONCE_ACTION ),

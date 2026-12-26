@@ -42,6 +42,11 @@ export function useTurnRecovery(
 	restore: ( restored: Session ) => void
 ) {
 	const retry = useRef< () => void >();
+	// A provider or stream can fail after the user turn has been accepted but
+	// before the service commits its assistant turn. Retry that exact question
+	// once automatically. A ref keeps the recovery bounded when the retry also
+	// fails and React re-runs this effect with the same question.
+	const automaticRetry = useRef< string >();
 	const [ attempt, setAttempt ] = useState< {
 		error: Error;
 		checking: boolean;
@@ -72,7 +77,12 @@ export function useTurnRecovery(
 			const request = ++latest;
 			let retryAt: number | undefined;
 			try {
-				const fresh = await session( config, source, Number( id ) );
+				const fresh = await session(
+					config,
+					source,
+					Number( id ),
+					token.current.cap
+				);
 				const result = await matchStoredTurn(
 					fresh,
 					question,
@@ -91,6 +101,13 @@ export function useTurnRecovery(
 					clearError();
 					restore( fresh );
 				} else if ( requested ) {
+					await regenerate();
+				} else if (
+					result === 'missing' &&
+					! ( error instanceof ChatRateLimit ) &&
+					automaticRetry.current !== question.id
+				) {
+					automaticRetry.current = question.id;
 					await regenerate();
 				}
 			} catch ( cause ) {

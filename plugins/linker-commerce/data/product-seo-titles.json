@@ -77,7 +77,7 @@
   },
   "GMK330": {
     "en": "GoodWe GMK330 – 120 A 3-Phase Smart Energy Meter – Linker",
-    "de": "GoodWe GMK330 – 120 A 3-Phasen Smart Meter mit CT – Linker"
+    "de": "GoodWe GMK330 – 120 A 3-Phasen Smart Meter mit CT"
   },
   "GW100K-ET-G10": {
     "en": "GoodWe GW100K-ET-G10 – 100 kW 3-Phase Hybrid Inverter",
@@ -105,7 +105,7 @@
   },
   "GW112.6-BAT-AC-G10": {
     "en": "GoodWe GW112.6-BAT-AC-G10 – 113 kWh C&I Battery Cabinet",
-    "de": "GoodWe GW112.6-BAT-AC-G10 – 113 kWh LFP-Gewerbespeicher"
+    "de": "GoodWe GW112.6-BAT-AC-G10 – 113 kWh Gewerbespeicher"
   },
   "GW11K-HCA-20": {
     "en": "GoodWe HCA 11 kW 3-Phase EV Charger (GW11K-HCA-20)",
@@ -120,7 +120,7 @@
     "de": "GoodWe GW124.99K-ETR-G10 – 125 kW Hybrid-Wechselrichter"
   },
   "GW125/261-ESA-LCN-G10": {
-    "en": "GoodWe GW125/261-ESA-LCN-G10 – 261 kWh C&I Battery System",
+    "en": "GoodWe GW125/261-ESA-LCN-G10 – 261 kWh LFP Cabinet",
     "de": "GoodWe GW125/261-ESA-LCN-G10 – 261 kWh Gewerbespeicher"
   },
   "GW125K-ETR-G10": {
@@ -161,11 +161,11 @@
   },
   "GW261.2-BAT-LCD-G10": {
     "en": "GoodWe GW261.2-BAT-LCD-G10 – 261 kWh C&I Battery Cabinet",
-    "de": "GoodWe GW261.2-BAT-LCD-G10 – 261 kWh LFP-Gewerbespeicher"
+    "de": "GoodWe GW261.2-BAT-LCD-G10 – 261 kWh Gewerbespeicher"
   },
   "GW29.999K-ETA-G20": {
-    "en": "GoodWe GW29.999K-ETA-G20 – 30 kW 3-Phase Hybrid Inverter",
-    "de": "GoodWe GW29.999K-ETA-G20 – 30 kW Hybrid-Wechselrichter"
+    "en": "GoodWe GW29.999K-ETA-G20 – 29.999 kVA Hybrid Inverter",
+    "de": "GoodWe GW29.999K-ETA-G20: 29,999 kVA Wechselrichter"
   },
   "GW3.6K-EHA-G20": {
     "en": "GoodWe GW3.6K-EHA-G20 – 3.6 kW 1-Phase Hybrid Inverter",
@@ -177,7 +177,7 @@
   },
   "GW30K-STS-G10": {
     "en": "GoodWe GW30K-STS-G10 – 30 kW Backup Transfer Switch",
-    "de": "GoodWe GW30K-STS-G10 – 30 kW Notstrom-Umschaltbox – Linker"
+    "de": "GoodWe GW30K-STS-G10 – 30 kW Notstrom-Umschaltbox"
   },
   "GW3K-EHA-G20": {
     "en": "GoodWe GW3K-EHA-G20 – 3 kW 1-Phase Hybrid Inverter",
@@ -209,7 +209,7 @@
   },
   "GW60K-STS-G10": {
     "en": "GoodWe GW60K-STS-G10 – 60 kW Backup Transfer Switch",
-    "de": "GoodWe GW60K-STS-G10 – 60 kW Notstrom-Umschaltbox – Linker"
+    "de": "GoodWe GW60K-STS-G10 – 60 kW Notstrom-Umschaltbox"
   },
   "GW61.4-BAT-AC-G10": {
     "en": "GoodWe GW61.4-BAT-AC-G10 – 61 kWh C&I Battery Cabinet",

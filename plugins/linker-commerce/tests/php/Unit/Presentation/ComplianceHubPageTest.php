@@ -211,7 +211,7 @@ final class ComplianceHubPageTest extends TestCase {
 		$this->assertSame( 'GoodWe GW29.999K-ETA-G20', $xp->evaluate( 'string(//*[@class="lk-ch-photo"]/img/@alt)' ) );
 		$this->assertSame( $context, json_decode( $button, true ) );
 		$this->assertSame( 0.0, $xp->evaluate( 'count(//*[@class="lk-ch-models"]//a//button)' ) );
-		$this->assertSame( '/media/eta.webp', $xp->evaluate( 'string(//table//th[@scope="row"]//img[@width="40" and @alt="" and @loading="lazy" and @decoding="async"]/@src)' ) );
+		$this->assertSame( '/media/eta.webp', $xp->evaluate( 'string(//table//th[@scope="row"]//img[@width="40" and @alt="GoodWe GW29.999K-ETA-G20" and @loading="lazy" and @decoding="async"]/@src)' ) );
 		$this->assertSame( 0.0, $xp->evaluate( 'count(//*[@aria-labelledby="lk-ch-vde_4105_vs_4110_rules"]//table//img)' ) );
 		$this->assertStringNotContainsString( 'Quick quote', ( new \Linker\Commerce\Storefront\AgentMarkdown() )->html_to_markdown( null, $html ) );
 		$zerez = ComplianceHubs::copy( 'zerez-id-nelev-4', 'en' );

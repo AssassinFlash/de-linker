@@ -38,7 +38,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 		</div>
 		<div class="lk-brand-compat-hardware">
 			<?php foreach ( $hardware as $item ) : ?>
-				<a href="<?php echo esc_url( $item['url'] ); ?>"><img src="<?php echo esc_url( $item['thumb_url'] ); ?>" width="112" height="112" alt="" loading="lazy" decoding="async"><span><?php echo esc_html( $item['model'] ); ?></span></a>
+				<a href="<?php echo esc_url( $item['url'] ); ?>"><img src="<?php echo esc_url( $item['thumb_url'] ); ?>" width="112" height="112" alt="<?php echo esc_attr( $item['model'] ); ?>" loading="lazy" decoding="async"><span><?php echo esc_html( $item['model'] ); ?></span></a>
 			<?php endforeach; ?>
 		</div>
 	</header>
@@ -75,7 +75,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 		<details class="lk-matrix-details lk-brand-compat-models"><summary><?php esc_html_e( 'Models in this reference', 'linker-commerce' ); ?> (<?php echo count( $models ); ?>)</summary><ul>
 		<?php foreach ( $models as $item ) : ?>
 			<li>
-				<?php echo CompatibilityMatrixPage::thumbnail( $item['thumb_url'], 44 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped decorative attachment. ?>
+				<?php echo CompatibilityMatrixPage::thumbnail( $item['thumb_url'], 44, (string) $item['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped attachment markup. ?>
 				<a class="lk-model-card-link" href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['name'] ); ?></a>
 			</li>
 		<?php endforeach; ?>
@@ -86,7 +86,7 @@ use Linker\Commerce\Storefront\BrandCompatibilityProfiles;
 			<?php foreach ( array( 6321, 1959, 1961 ) as $alternative_id ) : ?>
 				<?php if ( isset( $products[ $alternative_id ] ) ) : ?>
 					<a href="<?php echo esc_url( $products[ $alternative_id ]['url'] ); ?>">
-						<?php echo CompatibilityMatrixPage::thumbnail( $products[ $alternative_id ]['thumb_url'], 36 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped decorative attachment. ?>
+						<?php echo CompatibilityMatrixPage::thumbnail( $products[ $alternative_id ]['thumb_url'], 36, (string) $products[ $alternative_id ]['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped attachment markup. ?>
 						<?php echo esc_html( $products[ $alternative_id ]['name'] ); ?>
 					</a>
 				<?php endif; ?>

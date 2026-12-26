@@ -8,7 +8,8 @@
 declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Contact;
 
-use Linker\Commerce\Account\ProductReturn;
+use Linker\Commerce\Account\AccountReturn;
+use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Contact\SelectionContext;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Protection\Fingerprint;
@@ -79,6 +80,19 @@ final class SelectionContextTest extends TestCase {
 	 * @var string
 	 */
 	private string $twin_password = '';
+	/** A library source can only restore the published material for the requested topic. */
+	public function test_library_context_follows_the_language_of_the_verified_page(): void {
+		$en       = 'https://site.test/faq-download/';
+		$de       = 'https://site.test/de/faq-dokumente/';
+		$question = 'Wie werden Garantieansprüche bearbeitet?';
+		$this->assertSame( 'How are warranty claims processed?', SelectionContext::library_document( $en, 'support', $question ) );
+		$this->assertSame( $question, SelectionContext::library_document( $de, 'support', $question ) );
+		$this->assertSame( '', SelectionContext::library_document( $en, 'support', 'arbitrary text' ) );
+		$this->assertSame( '', SelectionContext::library_document( $en, 'support', array( $question ) ) );
+		$this->assertSame( '', SelectionContext::library_document( $de, 'support', 'Projekterfassungsbogen / 15-Min-Lastgang' ) );
+		$this->assertSame( '', SelectionContext::library_document( $de, 'product', $question ) );
+	}
+
 	/** Current native public object answers, not a proposed browser title. */
 	public function setUp(): void {
 		parent::setUp();
@@ -111,6 +125,7 @@ final class SelectionContextTest extends TestCase {
 			array(
 				'return' => static fn ( $post ): string => array(
 					12 => 'https://site.test/products/',
+					18 => 'https://site.test/contact/',
 					14 => 'https://site.test/',
 					15 => 'https://site.test/de/home/',
 					16 => 'https://site.test/de/produkt/modell/',
@@ -167,6 +182,75 @@ final class SelectionContextTest extends TestCase {
 	}
 
 	/**
+	 * The owner can revisit an attached model without replaying old customer input.
+	 *
+	 * @testWith ["product", "Product guidance"]
+	 *           ["support", "Support after delivery"]
+	 *
+	 * @param string $topic Contact topic.
+	 * @param string $label Topic when no product is displayed.
+	 */
+	public function test_product_message_uses_only_the_matching_public_source( string $topic, string $label ): void {
+		$url    = 'https://site.test/product/model/';
+		$stored = array(
+			'type'      => 'product',
+			'id'        => 13,
+			'title'     => 'Old title',
+			'source'    => $url,
+			'selection' => array( 'q' => 'old question' ),
+		);
+		$order  = \Mockery::mock( \WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 123 );
+		WP_Mock::userFunction( 'wc_get_orders' )->andReturn( array() );
+		WP_Mock::userFunction( 'get_current_user_id' )->andReturn( 6 );
+		$order->allows( 'get_customer_id' )->andReturn( 6 );
+		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
+		foreach ( array( \Linker\Commerce\Quotation\Issuer::NUMBER_META, '_linker_previous_inquiry_id', '_linker_customer_evidence_erased', '_linker_erased_submission' ) as $key ) {
+			$order->allows( 'get_meta' )->with( $key )->andReturn( '' );
+		}
+		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'contact' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_topic' )->andReturn( $topic );
+		$order->allows( 'get_meta' )->with( SelectionContext::META )->andReturnUsing(
+			static function () use ( &$stored ): string {
+				return (string) wp_json_encode( $stored );
+			}
+		);
+		$product = \Mockery::mock( \WC_Product::class );
+		$product->allows( 'is_visible' )->andReturn( true );
+		WP_Mock::userFunction( 'wc_get_product' )->with( 13 )->andReturn( $product );
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing( fn (): string => $this->status );
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'contact' )->andReturn( new WP_Post( (object) array( 'ID' => 18 ) ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_valid_order_statuses_for_order_again', \Closure::class, PHP_INT_MAX );
+		WP_Mock::expectAction( 'woocommerce_view_order', 123 );
+		WP_Mock::userFunction( 'remove_filter' )->andReturn( true );
+
+		$this->assertStringContainsString( 'support' === $topic ? $label : 'Current model', InquiryList::items_summary( $order ) );
+		ob_start();
+		InquiryList::details( $order );
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'href="' . $url . '"', $html );
+		$this->assertStringContainsString( 'href="' . $url . '#downloads"', $html );
+		$this->assertStringContainsString( '?intent=' . $topic . '&regarding=123&source=' . rawurlencode( $url ), $html );
+		if ( 'support' === $topic ) {
+			$this->assertStringContainsString( $label, $html );
+		}
+		$this->assertStringNotContainsString( 'Old title', $html );
+		$this->assertStringNotContainsString( 'question', $html );
+
+		$unavailable = array(
+			array( 12, $url, 'publish' ),
+			array( 13, 'https://other.test/product/model/', 'publish' ),
+			array( 13, $url, 'draft' ),
+		);
+		foreach ( $unavailable as $case ) {
+			list( $stored['id'], $stored['source'], $this->status ) = $case;
+			$this->assertSame( $label, InquiryList::items_summary( $order ) );
+		}
+	}
+
+	/**
 	 * A login return carries only the published product's canonical site URL.
 	 *
 	 * @runInSeparateProcess
@@ -174,6 +258,7 @@ final class SelectionContextTest extends TestCase {
 	 */
 	public function test_product_login_preserves_the_exact_product_language(): void {
 		$this->native_product_pair();
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'genie' )->andReturn( null );
 		$account = 'https://site.test/my-account/';
 		$auth    = new \Linker\Commerce\Account\AuthTemplates();
 		WP_Mock::userFunction( 'wp_unslash' )->andReturnUsing( 'stripslashes' );
@@ -186,22 +271,22 @@ final class SelectionContextTest extends TestCase {
 		try {
 			foreach ( array( 'https://site.test/product/model/', 'https://site.test/de/produkt/modell/' ) as $url ) {
 				$_GET['redirect_to'] = $url;
-				$this->assertSame( $url, $auth->product_login_destination( $account ) );
-				$this->assertSame( array( 'redirect_to' => rawurlencode( $url ) ), ProductReturn::query() );
+				$this->assertSame( $url, $auth->login_destination( $account ) );
+				$this->assertSame( array( 'redirect_to' => rawurlencode( $url ) ), AccountReturn::query() );
 				$_GET['linker_quotation'] = '38';
-				$this->assertSame( array(), ProductReturn::query() );
+				$this->assertSame( array(), AccountReturn::query() );
 				unset( $_GET['linker_quotation'] );
 			}
 			foreach ( array( 'https://other.test/product/model/', 'https://site.test/products/', 'https://site.test/product/model/?next=elsewhere' ) as $url ) {
 				$_GET['redirect_to'] = $url;
-				$this->assertSame( $account, $auth->product_login_destination( $account ) );
-				$this->assertSame( array(), ProductReturn::query() );
+				$this->assertSame( $account, $auth->login_destination( $account ) );
+				$this->assertSame( array(), AccountReturn::query() );
 			}
-			$this->assertSame( 'https://site.test/de/produkt/modell/', ProductReturn::validated( 'https://site.test/product/model/', 'de' ) );
-			$this->assertSame( 'https://site.test/product/model/', ProductReturn::validated( 'https://site.test/de/produkt/modell/', 'en' ) );
-			$this->assertSame( '', ProductReturn::validated( 'https://other.test/product/model/', 'de' ) );
+			$this->assertSame( 'https://site.test/de/produkt/modell/', AccountReturn::validated( 'https://site.test/product/model/', 'de' ) );
+			$this->assertSame( 'https://site.test/product/model/', AccountReturn::validated( 'https://site.test/de/produkt/modell/', 'en' ) );
+			$this->assertSame( '', AccountReturn::validated( 'https://other.test/product/model/', 'de' ) );
 			$this->twin_status = 'private';
-			$this->assertSame( '', ProductReturn::validated( 'https://site.test/product/model/', 'de' ) );
+			$this->assertSame( '', AccountReturn::validated( 'https://site.test/product/model/', 'de' ) );
 		} finally {
 			$_GET = $before;
 		}

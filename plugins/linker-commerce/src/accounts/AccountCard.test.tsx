@@ -1,14 +1,22 @@
 /**
  * External dependencies
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 
 /**
  * Internal dependencies
  */
 import { AccountCard } from './AccountCard';
-import type { Account } from './types';
+import { AccountsApp } from './AccountsApp';
+import { AccountsApi } from './api';
+import type { Account, Collection } from './types';
 
 const account: Account = {
 	id: 17,
@@ -96,4 +104,102 @@ test( 'blank restriction reason never reaches the save callback', async () => {
 	fireEvent.submit( screen.getByRole( 'textbox' ).closest( 'form' )! );
 	await screen.findByRole( 'alert' );
 	expect( save ).not.toHaveBeenCalled();
+} );
+
+const counts = { pending: 0, restricted: 1, approved: 0, rejected: 0 };
+const restricted: Account = {
+	...account,
+	status: 'restricted',
+	statusLabel: 'Restricted',
+	reason: 'Please confirm the billing company.',
+};
+
+function reviewPage( api: AccountsApi ) {
+	render(
+		<>
+			<span data-linker-account-count="restricted" data-testid="count" />
+			<div id="linker-accounts-restricted" data-testid="queue" />
+			<table>
+				<tbody>
+					<tr id="linker-account-row-17">
+						<td>
+							<strong>
+								<a href="?focus=17" data-linker-account="17">
+									{ account.company }
+								</a>
+							</strong>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</>
+	);
+	const { container } = render( <AccountsApp api={ api } focusId={ 0 } /> );
+	const dialog = container.querySelector( 'dialog' )!;
+	dialog.showModal = () => {
+		dialog.open = true;
+	};
+	dialog.close = () => {
+		dialog.open = false;
+	};
+	const entry = screen.getByRole( 'link', { name: account.company } );
+	return {
+		entry,
+		card: within( dialog ),
+		queue: within( screen.getByTestId( 'queue' ) ),
+	};
+}
+
+test( 'reopening a restricted account reads the corrected company across the same review page', async () => {
+	const api = new AccountsApi( 'https://example.test/accounts', 'staff' );
+	const current = { ...restricted, company: 'Review Solar GmbH & Co. KG' };
+	const before = { ...counts, pending: 1, restricted: 0 };
+	vi.spyOn( api, 'list' )
+		.mockResolvedValueOnce( { accounts: [], counts: before } )
+		.mockResolvedValueOnce( { accounts: [ account ], counts: before } )
+		.mockResolvedValueOnce( { accounts: [ current ], counts } );
+	const save = vi
+		.spyOn( api, 'decide' )
+		.mockResolvedValue( { account: restricted, counts } );
+	const { card, entry, queue } = reviewPage( api );
+	fireEvent.click( entry );
+	fireEvent.click( await card.findByRole( 'button', { name: 'Restrict' } ) );
+	fireEvent.change( card.getByRole( 'textbox' ), {
+		target: { value: restricted.reason },
+	} );
+	fireEvent.click(
+		card.getByRole( 'button', { name: 'Restrict and notify customer' } )
+	);
+	await queue.findByText( restricted.reason );
+	fireEvent.click( card.getByRole( 'button', { name: 'Close' } ) );
+	fireEvent.click( entry );
+	await card.findByRole( 'heading', { name: current.company } );
+	expect( queue.getByRole( 'heading' ) ).toHaveTextContent( current.company );
+	expect( entry ).toHaveTextContent( current.company );
+	expect( save ).toHaveBeenCalledTimes( 1 );
+} );
+
+test( 'a slow restricted list cannot restore a previous decision or overwrite the counts', async () => {
+	const api = new AccountsApi( 'https://example.test/accounts', 'staff' );
+	const delayed = Promise.withResolvers< Collection >();
+	vi.spyOn( api, 'list' )
+		.mockReturnValueOnce( delayed.promise )
+		.mockResolvedValueOnce( { accounts: [ restricted ], counts } );
+	vi.spyOn( api, 'decide' ).mockResolvedValue( {
+		account: { ...account, status: 'approved', statusLabel: 'Approved' },
+		counts: { ...counts, approved: 1 },
+	} );
+	const { card, entry, queue } = reviewPage( api );
+	fireEvent.click( entry );
+	fireEvent.click( await card.findByRole( 'button', { name: 'Approve' } ) );
+	await card.findByText( 'Approved' );
+	const other = { ...restricted, id: 18, company: 'A separate buyer' };
+	delayed.resolve( {
+		accounts: [ restricted, other ],
+		counts: { ...counts, restricted: 2 },
+	} );
+	await queue.findByText( other.company );
+	expect( queue.queryByText( restricted.company ) ).not.toBeInTheDocument();
+	expect( card.getByText( 'Approved' ) ).toBeVisible();
+	expect( screen.getByTestId( 'count' ) ).toHaveTextContent( '1' );
 } );

@@ -164,6 +164,14 @@ final class Accounts {
 			),
 		);
 		$website      = '';
+		if ( current_user_can( 'edit_shop_orders' ) ) {
+			// Woo's native customer filter uses the account ID even when company or contact details change.
+			$list    = \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled() ? 'admin.php?page=wc-orders' : 'edit.php?post_type=shop_order';
+			$links[] = array(
+				'label' => __( 'Inquiries', 'linker-commerce' ),
+				'url'   => add_query_arg( '_customer_user', $user->ID, admin_url( $list ) ),
+			);
+		}
 		foreach ( $rows as $row ) {
 			if ( $row['website'] && '' !== esc_url_raw( $row['value'] ) ) {
 				$website = esc_url_raw( $row['value'] );

@@ -78,6 +78,7 @@ export function projectLanguageUrl(
 		}
 	} else if (hints)
 		for (const [key, value] of Object.entries({
+			home_selection: hints.home?.code ?? null,
 			scope: hints.projectScope ?? null,
 			application: hints.commercial ? "commercial" : null,
 			goal: hints.commercialGoal ?? null,

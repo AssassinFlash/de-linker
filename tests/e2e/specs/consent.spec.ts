@@ -165,10 +165,17 @@ for (const lang of ['en', 'de'] as const) {
 		const reject = notice.locator('[data-cky-tag="reject-button"]');
 		const accept = notice.locator('[data-cky-tag="accept-button"]');
 		const reader = notice.locator('.cky-notice-des');
-		for (const width of [1440, 1280, 390]) {
+		for (const width of [1440, 1280, 320, 390]) {
 			await page.setViewportSize({
 				width,
-				height: width === 390 ? 844 : width === 1280 ? 800 : 900,
+				height:
+					width === 320
+						? 568
+						: width === 390
+							? 844
+							: width === 1280
+								? 800
+								: 900,
 			});
 			await expect(dock).toHaveCSS('visibility', 'hidden');
 			await expect(reader).toHaveCSS('font-size', '13px');
@@ -183,12 +190,17 @@ for (const lang of ['en', 'de'] as const) {
 			]);
 			expect(r!.y).toBe(a!.y);
 			expect(r!.x).toBeLessThan(a!.x);
-			if (width === 390) {
+			if (width <= 390) {
 				expect(r!.width).toBeCloseTo(a!.width, 1);
 				expect(r!.height).toBe(a!.height);
 				expect(r!.height).toBeGreaterThanOrEqual(44);
 				expect(p!.height).toBeGreaterThanOrEqual(44);
 				expect(p!.y).toBeGreaterThanOrEqual(a!.y + a!.height);
+			} else {
+				expect(p!.y).toBe(a!.y);
+				expect(p!.x).toBeLessThan(r!.x);
+			}
+			if (width === 320) {
 				await expect(reader).toHaveAttribute('tabindex', '0');
 				await reader.focus();
 				await page.keyboard.press('End');
@@ -200,10 +212,8 @@ for (const lang of ['en', 'de'] as const) {
 						)
 					)
 					.toBeLessThan(1);
-				await expect(reader).toHaveCSS('mask-image', 'none');
 			} else {
-				expect(p!.y).toBe(a!.y);
-				expect(p!.x).toBeLessThan(r!.x);
+				await expect(reader).not.toHaveAttribute('tabindex', '0');
 				await expect
 					.poll(() =>
 						reader.evaluate(
@@ -211,8 +221,8 @@ for (const lang of ['en', 'de'] as const) {
 						)
 					)
 					.toBeLessThanOrEqual(1);
-				await expect(reader).toHaveCSS('mask-image', 'none');
 			}
+			await expect(reader).toHaveCSS('mask-image', 'none');
 		}
 		const revisit = page.locator('#tv-footer-v2 .cky-banner-element');
 		await revisit.scrollIntoViewIfNeeded();

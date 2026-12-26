@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Gating;
 
+use Linker\Commerce\Quotation\IssuedQuotation;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -50,7 +51,28 @@ final class StoreApiPrices {
 	 * @return mixed
 	 */
 	public function filter( $response, $handler, WP_REST_Request $request ) {
-		if ( ! $response instanceof WP_REST_Response || ! str_starts_with( $request->get_route(), '/wc/store/v1/products' ) ) {
+		if ( ! $response instanceof WP_REST_Response ) {
+			return $response;
+		}
+		// Woo authorizes the request first. Its order schema contains the editable
+		// lines and prices, so direct a signed inquiry to its account document.
+		if ( preg_match( '#^/wc/store/(?:v1/)?order/([0-9]+)/?$#D', $request->get_route(), $match ) ) {
+			if ( 200 === $response->get_status() ) {
+				$order = wc_get_order( (int) $match[1] );
+				if ( $order instanceof \WC_Order && $order->get_meta( IssuedQuotation::NUMBER_META ) ) {
+					return new \WP_Error(
+						'linker_quotation_document',
+						__( 'Quotation (PDF)', 'linker-commerce' ),
+						array(
+							'status' => 409,
+							'url'    => $order->get_view_order_url(),
+						)
+					);
+				}
+			}
+			return $response;
+		}
+		if ( ! str_starts_with( $request->get_route(), '/wc/store/v1/products' ) ) {
 			return $response;
 		}
 		$data = $response->get_data();

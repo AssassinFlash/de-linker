@@ -2,8 +2,17 @@
 
 `legacy_release.py` publishes only `linker-engine.service`. Run the reviewed
 operator from the exact merged Git checkout after CI and the coordinated VPS
-write window. It does not deploy the dedicated Planner, publish Woo data, claim
-knowledge jobs, or restart Genie. `linker-cutover services --run` is retired;
+write window. Keep `ops/release_source.py` beside the controller. The controller
+checks both files against the reviewed Git blobs when packing. It sends a
+single self-contained Python program over SSH and reserves stdin for the tar
+stream. The previous release may predate the shared module.
+
+When reviewing changes to the shared helper, update `SOURCE_SHA256` in both
+controllers from the reviewed bytes of `ops/release_source.py`. Both refuse
+to execute a mismatched helper. The SSH command carries that same snapshot.
+
+This operator leaves the dedicated Planner and Woo data alone. It cannot claim
+knowledge jobs or restart Genie. `linker-cutover services --run` is retired;
 Genie's `release.sh`/`activate.sh` reject managed Engine/Genie roots.
 
 ## Resource and source contract

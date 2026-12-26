@@ -1,8 +1,4 @@
-/* The account chain's own manners (ticket #184). Progressive enhancement: every
-   form here posts without this file — it only shows the state a submission is
-   in, and keeps a form on the page when its two password fields differ. The
-   look lives in the WindPress styles (content/windpress/auth.css,
-   account.css); this file writes no markup and picks no words. */
+/* Progressive enhancement for native account, draft and inquiry forms. */
 ( () => {
 	'use strict';
 
@@ -31,174 +27,7 @@
 		syncRecovery();
 	}
 
-	// The inquiry consumes Woo's server-side cart. Resume only when Woo returns
-	// the requested quantities, including the absence of rows removed with zero.
 	const inquiry = document.querySelector( '.linker-inquiry' );
-	const draftSurface = document.querySelector( '.linker-inquiry, #tv-storefront-cart' );
-	const draftForm = () => draftSurface?.querySelector( '.woocommerce-cart-form' );
-	const quantities = ( form ) => Array.from( form?.querySelectorAll( 'input.qty' ) || [] );
-	const send = inquiry?.querySelector( '.linker-inquiry-form button[type="submit"]' );
-	const notice = draftSurface?.querySelector( '[data-inquiry-draft-pending]' );
-	let continuation;
-	const initialCart = draftForm();
-	if ( initialCart && typeof window.jQuery === 'function' && ! window.jQuery.isReady ) {
-		let updateRequested = false;
-		const holdUpdate = ( event ) => {
-			// The standalone draft also has a native Proceed submission.
-			// Only an account handoff needs its update to wait for Woo.
-			if ( ! inquiry && ! continuation ) return;
-			event.preventDefault();
-			event.stopPropagation();
-			updateRequested = true;
-		};
-		initialCart.addEventListener( 'submit', holdUpdate );
-		// The deferred Woo cart script binds its update handler on jQuery ready.
-		document.addEventListener( 'DOMContentLoaded', () => window.jQuery( () => {
-			initialCart.removeEventListener( 'submit', holdUpdate );
-			const edited = quantities( initialCart ).find( ( input ) => input.value !== input.defaultValue );
-			if ( edited ) {
-				edited.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-				if ( updateRequested ) initialCart.querySelector( '[name="update_cart"]' ).click();
-			}
-		} ), { once: true } );
-	}
-	function syncDraftState() {
-		const form = draftForm();
-		const busy = Boolean( form?.classList.contains( 'processing' ) );
-		form?.querySelectorAll( '[data-quantity-step][hidden]' ).forEach( ( button ) => { button.hidden = false; } );
-		if ( send ) {
-			send.disabled = busy;
-		}
-		draftSurface?.querySelectorAll( '.wc-proceed-to-checkout button[name="proceed"]' ).forEach( ( link ) => {
-			link.disabled = busy;
-			link.setAttribute( 'aria-disabled', String( busy ) );
-		} );
-		if ( ! continuation ) {
-			return;
-		}
-		const attempt = continuation;
-		if ( form === attempt.form ) {
-			if ( busy ) {
-				attempt.processing = true;
-			} else if ( attempt.processing ) {
-				// Woo unblocked the original form after a failed request.
-				continuation = null;
-				if ( notice ) notice.hidden = false;
-			}
-			return;
-		}
-		continuation = null;
-		const rows = quantities( form );
-		const saved = new Map( rows.map( ( input ) => [ input.name, Number( input.defaultValue ) ] ) );
-		// The customer can still edit quantities while draft verification runs.
-		const values = new Map( quantities( attempt.form ).map( ( input ) => [ input.name, input.value ] ) );
-		const matches = Array.from( values ).every( ( [ name, value ] ) =>
-			value !== '' && ( Number( value ) === 0 ? ! saved.has( name ) : saved.get( name ) === Number( value ) )
-		);
-		if ( ( form || draftSurface.querySelector( '.wc-empty-cart-message' ) ) && matches &&
-			rows.every( ( input ) => values.has( input.name ) ) ) {
-			attempt.resume();
-		} else {
-			if ( notice ) notice.hidden = false;
-			for ( const input of rows ) {
-				if ( values.has( input.name ) ) {
-					input.value = values.get( input.name );
-				}
-			}
-		}
-	}
-
-	function saveBeforeContinuing( event, resume ) {
-		const form = draftForm();
-		if ( ! form ) {
-			return false;
-		}
-		if ( continuation || form.classList.contains( 'processing' ) ) {
-			event.preventDefault();
-			return true;
-		}
-		const rows = quantities( form );
-		if ( ! rows.some( ( input ) => input.value !== input.defaultValue ) ) {
-			return false;
-		}
-		event.preventDefault();
-		for ( const input of rows ) {
-			input.required = true;
-			if ( ! input.reportValidity() ) {
-				input.focus();
-				return true;
-			}
-		}
-		// Woo records the clicked update button before routing a verified submit to AJAX.
-		const update = form.querySelector( 'button[name="update_cart"], input[type="submit"][name="update_cart"]' );
-		if ( ! update ) {
-			if ( notice ) notice.hidden = false;
-			return true;
-		}
-		continuation = { form, resume };
-		if ( notice ) notice.hidden = true;
-		update.disabled = false;
-		update.click();
-		syncDraftState();
-		return true;
-	}
-
-	if ( draftSurface ) {
-		new MutationObserver( syncDraftState ).observe( draftSurface, {
-			childList: true,
-			subtree: true,
-			attributes: true,
-			attributeFilter: [ 'class' ],
-		} );
-		const cancelVerification = ( event ) => {
-			if ( continuation?.form.contains( event.target ) ) {
-				continuation = null;
-			}
-		};
-		draftSurface.addEventListener( 'linker:draft-verification-cancelled', cancelVerification, true );
-		draftSurface.addEventListener( 'linker:protection', ( event ) => {
-			if ( [ 'failed', 'expired' ].includes( event.detail.state ) ) {
-				cancelVerification( event );
-			}
-		} );
-		draftSurface.addEventListener( 'click', ( event ) => {
-			const step = event.target.closest?.( 'button[data-quantity-step]' );
-			if ( step ) {
-				const input = step.closest( '.linker-inquiry-stepper' )?.querySelector( 'input.qty' );
-				if ( ! input ) return;
-				if ( step.dataset.quantityStep === '1' ) input.stepUp();
-				else input.stepDown();
-				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-				return;
-			}
-		} );
-		// Woo owns the quantities across authentication. A full navigation would
-		// otherwise drop an edit still present only in the guest's form.
-		if ( ! document.body.classList.contains( 'logged-in' ) ) {
-			const accountEntries = [
-				'.linker-price-login',
-				'.footer-account-entries > a',
-				'.linker-inquiry-guest > a',
-				'.linker-create-account',
-				'#tv-header-v2 .tv-b2b-acct-link',
-				'#tv-header-v2 .tv-b2b-mobile-portal-link',
-			].join( ', ' );
-			document.addEventListener( 'click', ( event ) => {
-				if ( event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ) {
-					return;
-				}
-				const link = event.target.closest?.( 'a[href]' );
-				if ( ! link?.matches( accountEntries ) || link.hasAttribute( 'download' ) ||
-					( link.target && link.target !== '_self' ) || link.origin !== window.location.origin ) {
-					return;
-				}
-				const url = link.href;
-				saveBeforeContinuing( event, () => window.location.assign( url ) );
-			} );
-		}
-		syncDraftState();
-	}
 	const inquiryStorageKey = 'linker-inquiry-edit';
 	const retryField = 'linker_inquiry_retry';
 	const carryRetry = ( link, retry ) => {
@@ -265,9 +94,6 @@
 			if ( ! link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
 				return;
 			}
-			if ( saveBeforeContinuing( event, () => ( link.isConnected ? link : inquiry.querySelector( '[data-inquiry-edit]' ) ).click() ) ) {
-				return;
-			}
 			carryRetry( link, retry );
 			// A pending check uses the message and form identity already held by Woo.
 			if ( retryPending ) {
@@ -302,7 +128,7 @@
 				}
 			}
 		} );
-	} else if ( draftSurface ) {
+	} else if ( document.querySelector( '#tv-storefront-cart' ) ) {
 		const retry = new URLSearchParams( window.location.search ).get( retryField );
 		if ( retry ) {
 			document.addEventListener( 'click', ( event ) => {
@@ -436,9 +262,6 @@
 				event.preventDefault();
 				return;
 			}
-			if ( form.matches( '.linker-inquiry-form' ) && saveBeforeContinuing( event, () => form.requestSubmit( send ) ) ) {
-				return;
-			}
 			if ( form.querySelector( '[data-linker-turnstile]' ) ) {
 				return;
 			}
@@ -477,7 +300,6 @@
 			}
 			submittingButtons.delete( form );
 		}
-		syncDraftState();
 	} );
 
 	// While the two fields are typed, the line follows them: it appears when
@@ -669,6 +491,13 @@
 			const confirmRegistration = ( text ) => {
 				const card = register.closest( '.linker-auth-register' );
 				const confirmation = card.querySelector( '[data-registration-confirmation]' ).content;
+				const headingNode = confirmation.querySelector( '[data-registration-confirmation-heading], h1, h2' );
+				if ( headingNode && headingNode.tagName !== 'H1' ) {
+					const heading = document.createElement( 'h1' );
+					heading.id = 'linker-auth-register-heading';
+					heading.replaceChildren( ...headingNode.childNodes );
+					headingNode.replaceWith( heading );
+				}
 				const status = confirmation.querySelector( '[role="status"]' );
 				status.textContent = text;
 				for ( const password of register.querySelectorAll( 'input[type="password"]' ) ) {
@@ -750,7 +579,12 @@
 							showProblem( error.textContent.trim() );
 							return;
 						} else if ( response.redirected && new URL( response.url ).origin === window.location.origin ) {
-							window.location.assign( response.url );
+							// Fetch drops URL fragments. Restore the same review step as native sign-in.
+							const destination = new URL( response.url );
+							if ( body.has( 'linker_inquiry_resume' ) && destination.searchParams.has( 'project' ) ) {
+								destination.hash = 'sc-preliminary-review';
+							}
+							window.location.assign( destination.href );
 							return;
 						} else if ( ! response.redirected ) {
 							const notice = [ ...page.querySelectorAll( success ) ].find( visible );

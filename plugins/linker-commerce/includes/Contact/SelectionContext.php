@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Contact;
 
+use Linker\Commerce\Products\TradeRules;
 use Linker\I18n\Languages;
 use WP_Post;
 use WP_Term;
@@ -18,6 +19,38 @@ final class SelectionContext {
 	public const FIELD         = 'linker_contact_selection';
 	public const INCLUDE_FIELD = 'linker_contact_selection_include';
 	public const META          = '_linker_contact_selection';
+
+	/** Public document labels shared by the engineering library and the buyer's follow-up. */
+	public const TOOLKIT_DOCUMENTS = array(
+		'faq-download/'     => 'Project Intake / 15-Min Load Profile',
+		'de/faq-dokumente/' => 'Projekterfassungsbogen / 15-Min-Lastgang',
+	);
+
+	/**
+	 * Reuse only public material from the verified library page and the matching topic.
+	 *
+	 * @param string $source Canonical source URL.
+	 * @param string $topic Contact topic.
+	 * @param mixed  $candidate Selected document or question.
+	 */
+	public static function library_document( string $source, string $topic, mixed $candidate ): string {
+		if ( ! is_string( $candidate ) || '' === $candidate ) {
+			return '';
+		}
+		$path = ltrim( (string) wp_parse_url( $source, PHP_URL_PATH ), '/' );
+		if ( ! isset( self::TOOLKIT_DOCUMENTS[ $path ] ) ) {
+			return '';
+		}
+		if ( 'project' === $topic && in_array( $candidate, self::TOOLKIT_DOCUMENTS, true ) ) {
+			return self::TOOLKIT_DOCUMENTS[ $path ];
+		}
+		if ( 'support' === $topic ) {
+			static $rules = null;
+			$rules      ??= new TradeRules();
+			return $rules->support_question( $candidate, str_starts_with( $path, 'de/' ) ? 'de' : 'en' );
+		}
+		return '';
+	}
 
 	/**
 	 * Resolve current public data again, never accepting a browser-supplied title.
@@ -96,6 +129,10 @@ final class SelectionContext {
 			return array();
 		}
 		$selection = self::selection( is_array( $value['selection'] ?? null ) ? $value['selection'] : array() );
+		$question  = self::library_document( $source['source'], 'support', $selection['document'] ?? null );
+		if ( '' !== $question ) {
+			$selection['document'] = $question;
+		}
 		// Match the existing native FormRecovery field limit without silently truncating a selected search.
 		$transport = wp_json_encode(
 			array(
@@ -110,7 +147,7 @@ final class SelectionContext {
 			$source,
 			array(
 				'selection' => $selection,
-				'url'       => add_query_arg( array_map( static fn( $item ): string => rawurlencode( (string) $item ), $selection ), $source['source'] ),
+				'url'       => '' !== $question ? $source['source'] : add_query_arg( array_map( static fn( $item ): string => rawurlencode( (string) $item ), $selection ), $source['source'] ),
 			)
 		);
 	}

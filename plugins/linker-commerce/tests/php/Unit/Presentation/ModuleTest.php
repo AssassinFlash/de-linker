@@ -9,9 +9,11 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Presentation;
 
+use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Presentation\AccountTemplates;
 use Linker\Commerce\Presentation\BlogPostStyles;
 use Linker\Commerce\Presentation\BlogShortcodes;
+use Linker\Commerce\Presentation\CatalogueLinks;
 use Linker\Commerce\Presentation\ComparePage;
 use Linker\Commerce\Presentation\FamilyNavigation;
 use Linker\Commerce\Presentation\LibraryPage;
@@ -35,6 +37,53 @@ use WP_Mock\Matcher\AnyInstance;
  * @covers \Linker\Commerce\Presentation\Module
  */
 final class ModuleTest extends TestCase {
+
+	/** Draft quantities and report references must never seed another design. */
+	public function test_draft_configurator_offers_only_current_unbound_equipment(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'get_post_type' )->andReturn( 'product' );
+		WP_Mock::userFunction( 'get_post_status' )->andReturnUsing( static fn ( int $id ): string => 42 === $id ? 'draft' : 'publish' );
+		WP_Mock::userFunction( 'get_the_terms' )->andReturnUsing(
+			static fn ( int $id, string $taxonomy ): array => 'product_cat' === $taxonomy && 43 !== $id
+				? array(
+					(object) array(
+						'term_id' => 1,
+						'slug'    => 'inverters',
+					),
+				)
+				: array()
+		);
+		WP_Mock::userFunction( 'get_page_by_path' )->with( 'solution-configurator' )->andReturn( new \WP_Post( (object) array( 'ID' => 15 ) ) );
+		WP_Mock::userFunction( 'get_permalink' )->with( 15 )->andReturn( 'https://example.test/solution-configurator/' );
+		WP_Mock::userFunction( 'add_query_arg' )->once()->with(
+			array(
+				'step'       => 'equipment',
+				'product_id' => '41',
+			),
+			'https://example.test/solution-configurator/'
+		)->andReturn( 'https://example.test/solution-configurator/?step=equipment&product_id=41' );
+		$line = static function ( int $id ): array {
+			$product = \Mockery::mock( \WC_Product::class );
+			$product->allows( 'get_id' )->andReturn( $id );
+			$product->allows( 'is_visible' )->andReturn( 44 !== $id );
+			return array(
+				'product_id' => $id,
+				'quantity'   => 7,
+				'data'       => $product,
+			);
+		};
+		ob_start();
+		CatalogueLinks::draft_configurator( $line( 41 ) + array( \Linker\Commerce\Planning\DraftContents::LINE_META => 'report' ) );
+		CatalogueLinks::draft_configurator( $line( 42 ) );
+		CatalogueLinks::draft_configurator( $line( 43 ) );
+		CatalogueLinks::draft_configurator( $line( 44 ) );
+		$this->assertSame( '', ob_get_clean() );
+		ob_start();
+		CatalogueLinks::draft_configurator( $line( 41 ) );
+		$link = (string) ob_get_clean();
+		$this->assertStringContainsString( 'data-linker-draft-configure', $link );
+		$this->assertStringContainsString( 'href="https://example.test/solution-configurator/?step=equipment&product_id=41"', $link );
+	}
 
 	/**
 	 * Only Woo batch cleanup is skipped on an aborted public request.
@@ -130,13 +179,65 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( $article );
 		WP_Mock::userFunction( 'is_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( false );
 		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
 		$fonts     = array_map( 'basename', array_column( $resources, 'href' ) );
-		$expected  = array( 'plus-jakarta-sans-400.woff2', 'plus-jakarta-sans-500.woff2', 'plus-jakarta-sans-600.woff2', 'plus-jakarta-sans-700.woff2' );
+		$expected  = array( 'plus-jakarta-sans-400.woff2', 'plus-jakarta-sans-700.woff2' );
 		if ( $article ) {
 			$expected[] = 'dm-serif-display-400.woff2';
 		}
 		$this->assertSame( $expected, $fonts );
+	}
+
+	/** A singular page preloads its eager hero image, skipping site logos and lazy images. */
+	public function test_preloads_the_eager_hero_image_of_a_page(): void {
+		$srcset = '/barleben-640.webp 640w, /barleben.webp 1024w';
+		$sizes  = '100vw';
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( '/fonts/' );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'is_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 110 );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_content', 110, 'raw' )->andReturn(
+			'<img class="tv-brand-logo" loading="eager" src="/logo.webp"><img loading="lazy" src="/lazy.webp"><div class="lk-hero-cap-bg"><img loading="eager" src="/barleben.webp" srcset="' . $srcset . '" sizes="' . $sizes . '"></div>'
+		);
+		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
+		$image     = end( $resources );
+		$this->assertIsArray( $image );
+		$this->assertSame( 'image', $image['as'] );
+		$this->assertSame( '/barleben.webp', $image['href'] );
+		$this->assertSame( 'high', $image['fetchpriority'] );
+		$this->assertSame( $srcset, $image['imagesrcset'] );
+		$this->assertSame( $sizes, $image['imagesizes'] );
+	}
+
+	/** Pages with only lazy images emit no image preload. */
+	public function test_pages_without_an_eager_image_emit_no_image_hint(): void {
+		WP_Mock::userFunction( 'plugins_url' )->andReturn( '/fonts/' );
+		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'is_product' )->andReturn( false );
+		WP_Mock::userFunction( 'is_page' )->andReturn( true );
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 110 );
+		WP_Mock::userFunction( 'get_post_field' )->with( 'post_content', 110, 'raw' )->andReturn( '<img class="tv-brand-logo" loading="eager" src="/logo.webp"><img loading="lazy" src="/lazy.webp">' );
+		$resources = ( new Module( new Shortcodes(), new LoginGate(), new WindPress() ) )->preload_resources( array() );
+		$images    = array_filter( $resources, static fn ( array $entry ): bool => 'image' === $entry['as'] );
+		$this->assertSame( array(), $images );
+	}
+
+	/** The first eager content image receives LCP hints without replacing authored attributes. */
+	public function test_prioritize_eager_hero_image(): void {
+		$module  = new Module( new Shortcodes(), new LoginGate(), new WindPress() );
+		$content = '<p>Body</p><img src="/lazy.webp" loading="lazy"><img src="/hero.webp" loading="eager"><img src="/next.webp" loading="eager">';
+		$lazy    = '<p>Body</p><img src="/lazy.webp" loading="lazy">';
+		self::assertSame( $lazy, $module->prioritize_eager_hero_image( $lazy ) );
+		$prioritized = $module->prioritize_eager_hero_image( $content );
+		self::assertStringContainsString( '<img src="/hero.webp" loading="eager" fetchpriority="high" decoding="async">', $prioritized );
+		self::assertStringContainsString( '<img src="/next.webp" loading="eager">', $prioritized );
+		self::assertStringContainsString( '<img src="/lazy.webp" loading="lazy">', $prioritized );
+		$authored = '<img src="/hero.webp" loading="eager" fetchpriority="low" decoding="sync">';
+		self::assertSame( $authored, $module->prioritize_eager_hero_image( $authored ) );
 	}
 
 	/** The homepage hint carries exactly the candidates and slot size stored on the hero. */
@@ -191,6 +292,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://linker.test/fonts/' );
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_product' )->andReturn( $is_pdp );
+		WP_Mock::userFunction( 'is_page' )->andReturn( false );
 		WP_Mock::userFunction( 'is_singular' )->with( 'post' )->andReturn( false );
 		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- LiveCanvas's rendered dynamic template.
 		$GLOBALS['lc_main_html'] = '<img class="pdp-brand-logo" src="/logo.png">' . $gallery;
@@ -242,9 +344,16 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'is_wc_endpoint_url' )->andReturn( false );
 		WP_Mock::userFunction( 'plugins_url' )->andReturn( 'https://example.test/assets/' );
 		WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
+			'linker-draft-quantities',
+			'https://example.test/assets/draft-quantities.js',
+			array(),
+			substr( (string) md5_file( dirname( __DIR__, 4 ) . '/assets/draft-quantities.js' ), 0, 12 ),
+			true
+		);
+		WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
 			'linker-account-ui',
 			'https://example.test/assets/account-ui.js',
-			array(),
+			array( 'linker-draft-quantities' ),
 			substr( (string) md5_file( dirname( __DIR__, 4 ) . '/assets/account-ui.js' ), 0, 12 ),
 			true
 		);
@@ -285,6 +394,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::userFunction( 'add_shortcode' )->with( 'linker_blog_categories', array( $blog, 'categories_nav' ) )->once();
 		WP_Mock::userFunction( 'add_shortcode', array( 'times' => 98 ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\CommercialUtilityRouting::class, 'inject' ), 9 );
+		WP_Mock::expectActionAdded( 'woocommerce_after_cart_item_name', array( CatalogueLinks::class, 'draft_configurator' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_related_products', array( \Linker\Commerce\Presentation\EquipmentNavigation::class, 'related' ), 10, 3 );
 		WP_Mock::expectFilterAdded( 'woocommerce_loop_add_to_cart_args', array( $products, 'loop_cart_attributes' ), 10, 2 );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $account, 'template' ), 20, 2 );
@@ -329,6 +439,14 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_footer', array( $compare, 'standing_chip' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_product_scripts' ) );
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'enqueue_account_scripts' ) );
+		$planner_links = 0;
+		$account_hook  = WP_Mock::onHookAdded( 'wp_enqueue_scripts', 'action' )->with( array( new AnyInstance( AccountLinks::class ), 'planner_links' ), 10, 1 );
+		self::assertInstanceOf( \WP_Mock\HookedCallbackResponder::class, $account_hook );
+		$account_hook->perform(
+			static function () use ( &$planner_links ): void {
+				++$planner_links;
+			}
+		);
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'enqueue' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'protect_markup' ), 0 );
 		WP_Mock::expectFilterAdded( 'the_content', array( \Linker\Commerce\Presentation\LegalNavigation::class, 'restore_wpautop' ), 11 );
@@ -337,6 +455,7 @@ final class ModuleTest extends TestCase {
 
 		WP_Mock::expectActionAdded( 'init', array( JournalTitles::class, 'register' ) );
 		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'epc_stage_numbers' ), 8 );
+		WP_Mock::expectFilterAdded( 'the_content', array( $module, 'prioritize_eager_hero_image' ), 9 );
 		WP_Mock::expectFilterAdded( 'lc_modify_header_content', array( $module, 'header_menu' ) );
 		WP_Mock::expectFilterAdded( 'mod_rewrite_rules', array( $module, 'engineering_read_rules' ) );
 		WP_Mock::expectActionAdded( 'shutdown', array( $module, 'guard_aborted_shutdown_queries' ), 0 );
@@ -347,6 +466,7 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( $module, 'trim_woo_assets' ), 31 );
 		// @phpstan-ignore argument.type (WP_Mock matches the registered instance.)
 		WP_Mock::expectFilterAdded( 'style_loader_src', array( new AnyInstance( WindPressPageStyles::class ), 'stable_tailwind_cache_version' ), 20, 2 );
+		WP_Mock::expectActionAdded( 'wp_enqueue_scripts', array( WindPressPageStyles::class, 'enqueue_global' ), 30 );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.before', WindPressPageStyles::class, 'before_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_css_cache.after', WindPressPageStyles::class, 'after_cache' );
 		$this->expect_action_on_any( 'a!windpress/core/runtime:enqueue_play_cdn.before', WindPressPageStyles::class, 'before_cache' );
@@ -383,7 +503,12 @@ final class ModuleTest extends TestCase {
 			// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
 			WP_Mock::expectFilterAdded( $hook, array( $cards, $method ), 10, in_array( $method, array( 'summary', 'creator' ), true ) ? 0 : 1 );
 		}
+		foreach ( array( 'seopress_social_og_title', 'seopress_social_twitter_card_title', 'seopress_social_og_desc', 'seopress_social_twitter_card_desc' ) as $hook ) {
+			// @phpstan-ignore argument.type (WP_Mock matches array callbacks with AnyInstance.)
+			WP_Mock::expectFilterAdded( $hook, array( $cards, 'front_page_copy' ), 45 );
+		}
 		$module->register();
+		self::assertSame( 1, $planner_links );
 		self::assertSame( array_fill_keys( array_column( $family_hooks, 1 ), 1 ), $registered );
 
 		$this->assertConditionsMet();

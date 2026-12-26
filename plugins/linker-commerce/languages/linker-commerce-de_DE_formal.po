@@ -1168,6 +1168,18 @@ msgstr "Produktunterlagen"
 msgid "Discuss a project"
 msgstr "Projekt besprechen"
 
+#: includes/Account/InquiryList.php:173
+msgid "Follow-up requests"
+msgstr "Weitere Anfragen hierzu"
+
+#: includes/Account/InquiryList.php:177
+msgid "Repeat inquiry"
+msgstr "Erneute Anfrage"
+
+#: includes/Account/InquiryList.php:271
+msgid "Request support after delivery"
+msgstr "Hilfe nach der Lieferung anfordern"
+
 #: includes/Contact/Form.php:274
 msgid "Support after delivery"
 msgstr "Hilfe nach der Lieferung"
@@ -1274,6 +1286,20 @@ msgid ""
 msgstr ""
 "Ihre Eingaben konnten nicht in die andere Sprachversion übernommen werden. "
 "Sie sind weiterhin auf dieser Seite vorhanden."
+
+#: includes/Contact/ReplyContacts.php:38
+msgid "Where should we reply?"
+msgstr "Wohin dürfen wir antworten?"
+
+#: includes/Contact/ReplyContacts.php:40
+msgid "This inquiry"
+msgstr "Diese Anfrage"
+
+#: includes/Contact/ReplyContacts.php:42
+msgid "You can also enter a different name and email address below."
+msgstr ""
+"Sie können unten auch einen anderen Namen und eine andere E-Mail-Adresse "
+"eingeben."
 
 #: includes/Contact/SelectionView.php:46 includes/Contact/SelectionView.php:51
 msgid "These details will not be sent."
@@ -2646,10 +2672,14 @@ msgstr "Anfrage senden"
 
 #: includes/Inquiry/Form.php:349
 msgid ""
-"Tell us what you need. The products in your solution draft will be included."
+"Your inquiry includes the products in your draft. To check your inquiry, "
+"we may review saved messages and information extracted from files in your "
+"current Genie chat. We do not attach the original files."
 msgstr ""
-"Teilen Sie uns Ihr Anliegen mit. Die Produkte aus Ihrem Lösungsentwurf "
-"werden mitgesendet."
+"Ihre Anfrage enthält die Produkte aus Ihrem Lösungsentwurf. Zur Prüfung "
+"Ihrer Anfrage können wir gespeicherte Nachrichten und aus Dateien gelesene "
+"Angaben aus Ihrem aktuellen Genie-Chat verwenden. Die Originaldateien "
+"werden nicht angehängt."
 
 #: includes/Inquiry/Form.php:350
 msgid "Project message"
@@ -2699,7 +2729,11 @@ msgstr "Anmelden"
 #: includes/Presentation/ProductShortcodes.php:2427
 #: includes/Vocabulary/Labels.php:112 includes/Vocabulary/Labels.php:187
 #: includes/Vocabulary/Labels.php:211 includes/Vocabulary/Terms.php:31
-#: templates/emails/linker-genie-handoff.php:56
+#: includes/Genie/ProjectBrief.php:31 templates/emails/linker-genie-handoff.php:34
+msgid "Discussed with Genie"
+msgstr "Mit Genie besprochen"
+
+#: includes/Genie/ProjectBrief.php:34 templates/emails/linker-genie-handoff.php:56
 msgid "Solution draft"
 msgstr "Lösungsentwurf"
 
@@ -3150,8 +3184,8 @@ msgid "Find an inquiry"
 msgstr "Anfrage finden"
 
 #: includes/Presentation/AccountTemplates.php:491
-msgid "Inquiry number"
-msgstr "Anfragenummer"
+msgid "Inquiry or quotation number"
+msgstr "Anfrage- oder Angebotsnummer"
 
 #: includes/Presentation/AccountTemplates.php:492
 msgid "No matching inquiries."
@@ -4077,6 +4111,11 @@ msgstr ""
 "Datenblätter, VDE-Netzanschlusszertifikate, Freigabelisten und "
 "Planungsvorlagen für Installationsbetriebe und EPCs."
 
+#: includes/Presentation/LoginGate.php:61
+#: includes/Presentation/LoginGate.php:81
+msgid "Edit company details"
+msgstr "Unternehmensdaten bearbeiten"
+
 #: includes/Presentation/LoginGate.php:49
 #: includes/Presentation/LoginGate.php:51
 #: includes/Presentation/LoginGate.php:72
@@ -4405,13 +4444,13 @@ msgstr "Ich ersetze ein Gerät in einem bestehenden System durch %s."
 
 #: includes/Presentation/ProductShortcodes.php:1367
 msgid ""
-"Then ask one question at a time for what you still need (existing model, "
-"quantity, installation postcode, installation date) and check compatibility, "
-"missing system components and delivery windows against current Linker data."
+"Please check compatibility and identify any missing components. Ask one "
+"question at a time about the existing model, quantity, installation postcode "
+"or installation date."
 msgstr ""
-"Frage danach immer nur nach der nächsten fehlenden Angabe (Bestandsmodell, "
-"Menge, Installations-PLZ, Montagetermin) und prüfe Kompatibilität, fehlende "
-"Systemkomponenten und Lieferfenster anhand aktueller Linker-Daten."
+"Bitte prüfen Sie die Kompatibilität und nennen Sie fehlende Komponenten. "
+"Fragen Sie jeweils einzeln nach dem vorhandenen Modell, der Stückzahl, der "
+"Postleitzahl des Installationsorts oder dem Montagetermin."
 
 #: includes/Presentation/ProductShortcodes.php:1400
 msgid "Product photography for this model is in preparation."
@@ -4633,6 +4672,7 @@ msgstr "Ausgewähltes Modell"
 
 #: includes/Presentation/ProductShortcodes.php:2415
 #: templates/myaccount/auth/form-lost-password.php:37
+#: includes/Contact/ReplyContacts.php:41
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
 msgstr "Mein Konto"
@@ -6938,8 +6978,8 @@ msgid ""
 "Explore %s in the Linker journal. Read practical guidance on solar and "
 "storage projects for installers."
 msgstr ""
-"Lesen Sie im Linker-Blog Beiträge zum Thema %s. Hier finden Sie Hinweise für "
-"die Planung und den Betrieb von PV- und Speichersystemen."
+"Lesen Sie im Linker-Journal Beiträge zu %s: Praxisleitfäden für Planung, "
+"Auslegung und Betrieb von PV- und Speichersystemen."
 
 #. translators: %s: manufacturer brand name.
 #: includes/Storefront/PageIndexing.php:207
@@ -9358,3 +9398,62 @@ msgstr "Die Anzahl der offenen Anfragen konnte nicht überprüft werden."
 #: templates/direct-inquiry.php:31
 msgid "Linker project engineering team in Germany"
 msgstr "Projektengineering-Team von Linker in Deutschland"
+
+#: includes/Inquiry/AccountLink.php:61
+msgid ""
+"To add an inquiry, sign in with the email address you used and open the link "
+"in your inquiry confirmation. If you no longer have the link, contact us "
+"with your inquiry number."
+msgstr "Um eine Anfrage hinzuzufügen, melden Sie sich mit der damals verwendeten E-Mail-Adresse an und öffnen Sie den Link in Ihrer Anfragebestätigung. Falls Sie den Link nicht mehr haben, teilen Sie uns bitte Ihre Anfragenummer mit."
+
+#. translators: %s: earlier inquiry number.
+#: includes/Contact/InquiryReference.php:74
+#, php-format
+msgid "Regarding inquiry #%s"
+msgstr "Zu Anfrage #%s"
+
+#. translators: %s: original inquiry number.
+#: includes/Account/RepeatInquiry.php:61
+#, php-format
+msgid "Products from inquiry #%s are in your draft. We kept your existing quantities. Review the draft before sending."
+msgstr "Die Produkte aus Anfrage #%s sind in Ihrem Lösungsentwurf. Bereits eingetragene Mengen bleiben erhalten. Prüfen Sie den Entwurf vor dem Senden."
+
+#: includes/Account/RepeatInquiry.php:104
+msgid "We could not restore all the products. Your draft is unchanged. Check the original inquiry or contact us."
+msgstr "Wir konnten nicht alle Produkte übernehmen. Ihr Entwurf ist unverändert. Prüfen Sie die ursprüngliche Anfrage oder kontaktieren Sie uns."
+
+#: includes/Quotation/Issuer.php:252
+msgid "Quotation issue could not be confirmed. Reload the inquiry before trying again."
+msgstr "Die Ausstellung des Angebots konnte nicht bestätigt werden. Laden Sie die Anfrage vor einem neuen Versuch erneut."
+
+#: templates/quotation/quotation.php:129
+msgid "Discount"
+msgstr "Rabatt"
+
+#: templates/quotation/quotation.php:136
+msgid "Before discount"
+msgstr "Vor Rabatt"
+
+#: includes/Inquiry/Statuses.php:116
+msgid "Quotation expired"
+msgstr "Angebot abgelaufen"
+
+#: includes/Quotation/Validity.php:93
+msgid "Check the PDF for the validity period."
+msgstr "Die Gültigkeitsdauer finden Sie im PDF."
+
+#. translators: %s: last valid date printed on the quotation.
+#: includes/Quotation/Validity.php:97
+#, php-format
+msgid "Quotation expired · Valid until %s"
+msgstr "Angebot abgelaufen · Gültig bis %s"
+
+#. translators: 1: quotation number, 2: inquiry number.
+#: templates/emails/linker-quotation-issued.php:41
+#, php-format
+msgid ""
+"Your quotation %1$s for inquiry %2$s is ready. Check the PDF for the "
+"validity period."
+msgstr ""
+"Ihr Angebot %1$s zur Anfrage %2$s ist fertig. Die Gültigkeitsdauer finden "
+"Sie im PDF."

@@ -262,7 +262,26 @@
 .linker-inquiry-guest { padding: 0 var(--proto-space-4); border: 1px solid var(--proto-line-journal); border-radius: var(--proto-radius-md); color: var(--proto-ink-muted-deep); font-size: var(--proto-size-sm); }
 .linker-inquiry-guest summary { min-height: var(--proto-form-control-height); margin-inline: calc(-1 * var(--proto-space-4)); padding: var(--proto-space-3) var(--proto-space-4); align-content: center; cursor: pointer; }
 .linker-inquiry-guest[open] { padding-bottom: var(--proto-space-3); }
-.linker-inquiry-guest > a + a { margin-inline-start: var(--proto-space-4); }
+.linker-inquiry-guest[open] > a {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 44px;
+	padding: var(--proto-space-2) var(--proto-space-3);
+	border-radius: var(--proto-radius-md);
+	background: var(--proto-teal-50);
+	color: var(--proto-ink-deep);
+	text-align: center;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+	text-decoration: none;
+}
+.linker-inquiry-guest[open] > a + a {
+	margin: var(--proto-space-2) 0 0;
+	border: 1px solid var(--proto-line-journal);
+	background: var(--proto-white, #fff);
+}
+.linker-inquiry-guest[open] > a:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 .linker-inquiry-draft { min-width: 0; padding: var(--proto-space-6); border: 1px solid var(--proto-line-journal); border-radius: var(--proto-radius-panel); background: var(--proto-canvas-white); }
 .linker-inquiry-draft-head { display: grid; gap: var(--proto-space-3); padding-bottom: var(--proto-space-5); border-bottom: 1px solid var(--proto-line-journal); }
@@ -304,6 +323,8 @@
 .linker-inquiry-empty p { margin: 0; font-size: var(--proto-size-sm); line-height: var(--proto-leading-body); }
 .linker-inquiry-error { color: var(--proto-sem-danger); margin: 0; padding: var(--proto-space-4); background: var(--proto-neutral-50); border: 1px solid var(--proto-sem-danger); border-radius: var(--proto-radius-lg); font-size: var(--proto-size-sm); }
 .linker-inquiry-error:empty { display: none; }
+.linker-inquiry-form .linker-inquiry-draft-notice { display: grid; min-width: 0; gap: var(--proto-space-2); overflow-wrap: anywhere; text-wrap: balance; }
+.linker-inquiry-form .linker-inquiry-draft-notice > br { display: none; }
 .linker-inquiry-draft-notice { margin: 0; padding: var(--proto-space-4); border: 1px solid var(--proto-line-journal); border-radius: var(--proto-radius-lg); background: var(--proto-neutral-50); color: var(--proto-ink-muted-deep); font-size: var(--proto-size-sm); line-height: var(--proto-leading-body); }
 #tv-woo-b2b-checkout .linker-inquiry [hidden] { display: none; }
 .linker-inquiry-restriction { padding: var(--proto-space-5); margin-bottom: var(--proto-space-6); border: 1px solid var(--proto-line-journal); border-radius: var(--proto-radius-panel); background: var(--proto-canvas-white); }
@@ -371,6 +392,7 @@
 #tv-woo-b2b-checkout .linker-receipt-next h2 {
 	font-size: var(--proto-size-lg);
 }
+#tv-woo-b2b-checkout .woocommerce-order-details .order-actions-button,
 #tv-woo-b2b-checkout .linker-receipt-action {
 	justify-self: start;
 	display: inline-flex;
@@ -384,9 +406,124 @@
 	font-weight: var(--proto-weight-semibold);
 	text-decoration: none;
 }
+#tv-woo-b2b-checkout .woocommerce-order-details .order-actions-button:is(:hover, :focus-visible),
 #tv-woo-b2b-checkout .linker-receipt-action:hover {
 	background: var(--proto-teal-700);
 }
+/* Woo's note header has no scope or actions class; reserve three quarters for its text. */
+#tv-woo-b2b-checkout
+	.shop_table.woocommerce-table--order-details:not(:has(> tbody > tr))
+	> thead {
+	display: none;
+}
+@media (min-width: 641px) {
+	#tv-woo-b2b-checkout
+		.shop_table.woocommerce-table--order-details
+		> tfoot
+		> tr:has(> th:not([scope], .order-actions--heading))
+		> th {
+		width: 25%;
+		padding-inline-end: var(--proto-space-4);
+		vertical-align: top;
+	}
+}
+#tv-woo-b2b-checkout
+	.shop_table.woocommerce-table--order-details
+	> tfoot
+	> tr:has(> th:not([scope], .order-actions--heading))
+	> td {
+	text-align: start;
+	font-weight: var(--proto-weight-regular);
+	overflow-wrap: anywhere;
+}
+
+/* No product columns to align on messages and report-only inquiries.
+ * Target the note, leaving total and action rows in their native layout. */
+:is(.linker-account .linker-account-detail, #tv-woo-b2b-checkout)
+	.shop_table.woocommerce-table--order-details:not(:has(> tbody > tr))
+	> tfoot > tr:has(> th:not([scope], .order-actions--heading)) {
+	display: grid;
+	gap: 8px;
+	padding-top: 14px;
+	border-top: 1px solid var(--proto-color-line);
+}
+
+:is(.linker-account .linker-account-detail, #tv-woo-b2b-checkout)
+	.shop_table.woocommerce-table--order-details:not(:has(> tbody > tr))
+	> tfoot > tr:has(> th:not([scope], .order-actions--heading)) > :is(th, td) {
+	display: block;
+	width: auto;
+	padding: 0;
+	border: 0;
+	text-align: start;
+	font-size: 15px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+
+:is(.linker-account .linker-account-detail, #tv-woo-b2b-checkout)
+	.shop_table.woocommerce-table--order-details:not(:has(> tbody > tr))
+	> tfoot > tr:has(> th:not([scope], .order-actions--heading)) > td {
+	font-weight: 400;
+}
+
+/* Give the product, its price or approval status and the note their own lines. */
+@media (max-width: 640px) {
+	:is(.linker-account-detail, #tv-woo-b2b-checkout) .woocommerce-table--order-details:has(> tbody > tr),
+	:is(.linker-account-detail, #tv-woo-b2b-checkout) .woocommerce-table--order-details:has(> tbody > tr) > :is(tbody, tfoot) { display: block; }
+
+	#tv-woo-b2b-checkout .woocommerce-table--order-details > thead { display: none; }
+
+	:is(.linker-account-detail, #tv-woo-b2b-checkout) .woocommerce-table--order-details:has(> tbody > tr)
+		> :is(tbody, tfoot) > tr {
+		display: grid;
+		gap: 8px;
+		padding: 16px 0;
+		border-top: 1px solid var(--proto-color-line);
+	}
+
+	:is(.linker-account-detail, #tv-woo-b2b-checkout) .shop_table.woocommerce-table--order-details:has(> tbody > tr)
+		> :is(tbody, tfoot) > tr > :is(th, td) {
+		display: block;
+		width: auto;
+		padding: 0;
+		border: 0;
+		text-align: start;
+		font-size: 15px;
+		line-height: 1.55;
+		overflow-wrap: anywhere;
+	}
+
+	:is(.linker-account-detail, #tv-woo-b2b-checkout) .shop_table.woocommerce-table--order-details
+		> tfoot > tr:has(> th:not([scope], .order-actions--heading)) > td { font-weight: 400; }
+}
+
+.linker-planning-report {
+	margin: 20px 0 0;
+	padding: 16px;
+	background: var(--proto-teal-50);
+	border-radius: var(--proto-radius-md);
+	overflow-wrap: anywhere;
+}
+
+.linker-planning-report dt { color: var(--proto-teal-800); font-weight: 600; }
+.linker-planning-report dd { margin: 6px 0 0; }
+.linker-planning-report dd + dt { margin-top: 16px; }
+.linker-planning-report a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 8px 14px;
+	border: 1px solid var(--proto-teal-200);
+	border-radius: var(--proto-radius-md);
+	color: var(--proto-teal-800);
+	background: white;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.linker-planning-report a:is(:hover, :focus-visible) { text-decoration: underline; }
+
 @media (min-width: 761px) {
 	#tv-woo-b2b-checkout .woocommerce-order:has(> .linker-inquiry-success):has(> .woocommerce-order-details) {
 		display: grid;
@@ -467,4 +604,21 @@ body:has(:is(form.linker-contact-form, form.linker-inquiry-form) a.linker-form-a
 	body:has(a.linker-form-assistant) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]),
 	#contact-form:has(a.linker-form-assistant) .linker-contact-explore { display: none; }
 	a.linker-form-assistant { display: inline-flex; }
+}
+
+#tv-storefront-cart .product-name [data-linker-draft-configure] {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-top: var(--proto-space-2);
+	color: var(--proto-teal-700);
+	font-size: .875rem;
+	font-weight: 600;
+	line-height: 1.4;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+#tv-storefront-cart [data-linker-draft-configure]:focus-visible {
+	outline: var(--proto-focus-ring);
+	outline-offset: var(--proto-focus-offset);
 }

@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {test} from 'node:test';
 const require=createRequire(import.meta.url);
 const {JSDOM}=require('../../../linker-tools/node_modules/jsdom');
-const script=readFileSync(new URL('../../assets/account-ui.js',import.meta.url),'utf8');
+const script=['draft-quantities', 'account-ui'].map(name => readFileSync(new URL('../../assets/' + name + '.js', import.meta.url), 'utf8')).join('\n');
 
 function account(){
  const dom=new JSDOM(`<div class="linker-auth"><form method="post" id="signin" novalidate>
@@ -439,7 +439,7 @@ const registerMarkup=()=>`<div class="linker-auth"><section class="linker-auth-r
   <button type="submit" name="register">Register</button>
   <button type="button" data-back hidden>Back</button>
  </div>
-</form><template data-registration-confirmation><h1>Under review</h1><p role="status" tabindex="-1"></p><a href="/my-account/">My account</a></template></section></div>`;
+</form><template data-registration-confirmation><h2 data-registration-confirmation-heading>Under review</h2><p role="status" tabindex="-1"></p><a href="/my-account/">My account</a></template></section></div>`;
 
 function registerForm(){
  const dom=new JSDOM(registerMarkup(),{runScripts:'outside-only'});
@@ -823,6 +823,11 @@ for(const [name,html] of [
   const confirmation=win.document.querySelector('[role="status"]');
   assert.match(confirmation.textContent,/Account created/);
   assert.equal(win.document.activeElement,confirmation);
+  const heading=win.document.querySelector('h1');
+  assert.equal(heading?.tagName,'H1');
+  assert.equal(heading?.id,'linker-auth-register-heading');
+  assert.equal(heading?.textContent,'Under review');
+  assert.equal(win.document.querySelector('h2'),null);
   assert.equal(win.document.querySelector('[name="password"]'),null);
   assert.equal(win.document.querySelector('[data-registration-error]'),null);
   assert.equal(refreshes,0);

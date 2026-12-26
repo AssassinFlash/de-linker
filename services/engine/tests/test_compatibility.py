@@ -269,6 +269,82 @@ def test_shipped_et_lan_scheme_requires_the_selected_optional_controller(
         assert len(rs485) == 1 and rs485[0].max_units == 60
 
 
+def test_shipped_goodwe_esa_backup_port_and_single_inverter_sts(
+    shipped_compatibility: Compatibility,
+) -> None:
+    """The ESA inverters have a built-in BACK-UP port; the STS is optional and single-inverter only."""
+    models = (
+        "GW3K-EHA-G20",
+        "GW3.6K-EHA-G20",
+        "GW5K-EHA-G20",
+        "GW6K-EHA-G20",
+        "GW8K-EHA-G20",
+        "GW10K-EHA-G20",
+        "GW5K-ETA-G20",
+        "GW6K-ETA-G20",
+        "GW8K-ETA-G20",
+        "GW9.999K-ETA-G20",
+        "GW10K-ETA-G20",
+        "GW12K-ETA-G20",
+        "GW15K-ETA-G20",
+        "GW20K-ETA-G20",
+        "GW25K-ETA-G20",
+        "GW29.999K-ETA-G20",
+        "GW30K-ETA-G20",
+    )
+    for model in models:
+        built_in = shipped_compatibility.requirements(model, "backup")
+        assert len(built_in) == 1
+        assert built_in[0].included is True
+        assert built_in[0].accessories == ()
+
+        single_unselected = shipped_compatibility.requirements(
+            model,
+            "backup",
+            operating_mode="backup",
+            topology="single_converter",
+        )
+        assert len(single_unselected) == 1
+        assert single_unselected[0].included is True
+        assert single_unselected[0].accessories == ()
+
+        with_sts30 = shipped_compatibility.requirements(
+            model,
+            "backup",
+            operating_mode="backup",
+            topology="single_converter",
+            controller_product_id=6529,
+        )
+        assert len(with_sts30) == 2
+        assert [row.included for row in with_sts30] == [True, False]
+        assert with_sts30[1].accessories[0].model == "^GW30K-STS-G10$"
+        assert with_sts30[1].accessories[0].product_id == 6529
+        assert with_sts30[1].max_units is None
+
+        with_sts60 = shipped_compatibility.requirements(
+            model,
+            "backup",
+            operating_mode="backup",
+            topology="single_converter",
+            controller_product_id=6530,
+        )
+        assert len(with_sts60) == 2
+        assert [row.included for row in with_sts60] == [True, False]
+        assert with_sts60[1].accessories[0].model == "^GW60K-STS-G10$"
+        assert with_sts60[1].accessories[0].product_id == 6530
+        assert with_sts60[1].max_units is None
+
+        parallel = shipped_compatibility.requirements(
+            model,
+            "backup",
+            operating_mode="backup",
+            topology="parallel_group",
+            controller_product_id=6529,
+        )
+        assert len(parallel) == 1
+        assert parallel[0].included is True
+
+
 def test_the_shipped_contract_keeps_the_one_module_b2_off_the_h2(
     shipped_compatibility: Compatibility,
 ) -> None:

@@ -450,7 +450,6 @@ final class CrawlHygieneTest extends TestCase {
 			}
 			WP_Mock::expectFilterAdded( 'pre_option_rss_use_excerpt', '__return_true' );
 			WP_Mock::expectFilterAdded( 'the_excerpt_rss', 'get_the_title_rss', 20, 0 );
-			WP_Mock::expectFilterAdded( 'the_guid', 'get_the_permalink', 20, 0 );
 			WP_Mock::expectFilterAdded( 'pre_get_lastpostmodified', array( $policy, 'equipment_feed_modified' ), 10, 3 );
 			if ( 'atom' === $format ) {
 				WP_Mock::expectFilterAdded( 'bloginfo_url', array( $policy, 'equipment_atom_id' ), 20, 2 );
@@ -599,6 +598,251 @@ final class CrawlHygieneTest extends TestCase {
 			array( 'en', 'page' ),
 			array( 'en', 'revision' ),
 			array( 'en', 'autosave' ),
+		);
+	}
+
+	/** Public feed items use their permalink as the GUID. */
+	public function test_feed_guid_uses_the_item_permalink_in_public_feeds(): void {
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'is_feed' )->andReturn( true );
+		WP_Mock::userFunction( 'get_permalink' )->with( 7 )->once()->andReturn( 'https://linker.test/de/ueber-uns/' );
+		self::assertSame( 'https://linker.test/de/ueber-uns/', ( new CrawlHygiene() )->feed_guid( 'https://linker.test/?p=7', 7 ) );
+		$this->assertConditionsMet();
+	}
+
+	/** A feed item without an ID asks WordPress for the current post's permalink. */
+	public function test_feed_guid_uses_the_current_post_when_no_id_is_given(): void {
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'is_feed' )->andReturn( true );
+		WP_Mock::userFunction( 'get_permalink' )->with()->once()->andReturn( 'https://linker.test/journal/post/' );
+		self::assertSame( 'https://linker.test/journal/post/', ( new CrawlHygiene() )->feed_guid( 'https://linker.test/?p=7' ) );
+		$this->assertConditionsMet();
+	}
+
+	/** Missing permalinks keep the native GUID so subscribers always have an identifier. */
+	public function test_feed_guid_keeps_the_native_guid_without_a_permalink(): void {
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'is_feed' )->andReturn( true );
+		WP_Mock::userFunction( 'get_permalink' )->with( 7 )->andReturn( false );
+		WP_Mock::userFunction( 'get_permalink' )->with( 8 )->andReturn( '' );
+		$policy = new CrawlHygiene();
+		self::assertSame( 'https://linker.test/?p=7', $policy->feed_guid( 'https://linker.test/?p=7', 7 ) );
+		self::assertSame( 'https://linker.test/?p=8', $policy->feed_guid( 'https://linker.test/?p=8', 8 ) );
+		$this->assertConditionsMet();
+	}
+
+	/** Outside feeds the native GUID is returned unchanged. */
+	public function test_feed_guid_is_inert_outside_feeds(): void {
+		WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+		WP_Mock::userFunction( 'is_feed' )->andReturn( false );
+		WP_Mock::userFunction( 'get_permalink' )->never();
+		self::assertSame( 'https://linker.test/?p=7', ( new CrawlHygiene() )->feed_guid( 'https://linker.test/?p=7', 7 ) );
+		$this->assertConditionsMet();
+	}
+
+	/** Admin screens keep the stored GUID. */
+	public function test_feed_guid_is_inert_in_the_admin(): void {
+		WP_Mock::userFunction( 'is_admin' )->andReturn( true );
+		WP_Mock::userFunction( 'is_feed' )->never();
+		WP_Mock::userFunction( 'get_permalink' )->never();
+		self::assertSame( 'https://linker.test/?p=7', ( new CrawlHygiene() )->feed_guid( 'https://linker.test/?p=7', 7 ) );
+		$this->assertConditionsMet();
+	}
+
+	/**
+	 * A unique published German object behind an unprefixed English URL resolves to its permalink.
+	 *
+	 * @dataProvider german_target_requests
+	 * @param string $slug      Requested root slug.
+	 * @param string $query     Raw query string, or empty.
+	 * @param string $permalink Published German permalink without a query string.
+	 * @param string $expected  Expected redirect target.
+	 */
+	public function test_unprefixed_german_target_redirects_unique_published_german_object( string $slug, string $query, string $permalink, string $expected ): void {
+		$post = new \WP_Post(
+			(object) array(
+				'ID'            => 42,
+				'post_parent'   => 0,
+				'post_password' => '',
+			)
+		);
+
+		$server                    = $_SERVER;
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_SERVER['REQUEST_URI']    = '/' . $slug . '/';
+		if ( '' === $query ) {
+			unset( $_SERVER['QUERY_STRING'] );
+		} else {
+			$_SERVER['QUERY_STRING'] = $query;
+		}
+		try {
+			WP_Mock::userFunction( 'is_404' )->andReturn( true );
+			WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+			WP_Mock::userFunction( 'wp_doing_ajax' )->andReturn( false );
+			WP_Mock::userFunction( 'wp_unslash' )->andReturnUsing( static fn( string $value ): string => $value );
+			WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( static fn( string $url, int $component = -1 ): mixed => parse_url( $url, $component ) );
+			WP_Mock::userFunction( 'get_posts' )->with(
+				array(
+					'post_type'   => array( 'post', 'page' ),
+					'post_status' => 'publish',
+					'name'        => $slug,
+					'numberposts' => 5,
+				)
+			)->once()->andReturn( array( $post ) );
+			WP_Mock::userFunction( 'pll_get_post_language' )->with( 42, 'slug' )->andReturn( 'de' );
+			WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( $permalink );
+			self::assertSame( $expected, ( new CrawlHygiene() )->unprefixed_german_target() );
+			$this->assertConditionsMet();
+		} finally {
+			$_SERVER = $server;
+		}
+	}
+
+	/**
+	 * Published German post and policy page requests, with and without a query string.
+	 *
+	 * @return list<array{string,string,string,string}>
+	 */
+	public static function german_target_requests(): array {
+		return array(
+			array( 'about', '', 'https://linker.test/de/about/', 'https://linker.test/de/about/' ),
+			array( 'about', 'utm_source=newsletter&ref=2', 'https://linker.test/de/about/', 'https://linker.test/de/about/?utm_source=newsletter&ref=2' ),
+			array( 'privacy', '', 'https://linker.test/de/datenschutz/', 'https://linker.test/de/datenschutz/' ),
+			array( 'privacy', 'ref=2', 'https://linker.test/de/datenschutz/?lang=de', 'https://linker.test/de/datenschutz/?lang=de' ),
+		);
+	}
+
+	/**
+	 * Requests without exactly one published German object keep the native 404.
+	 *
+	 * @dataProvider german_target_negatives
+	 * @param string $kind Fixture kind.
+	 */
+	public function test_unprefixed_german_target_ignores_ineligible_requests( string $kind ): void {
+		$post   = new \WP_Post(
+			(object) array(
+				'ID'            => 42,
+				'post_parent'   => 'parent' === $kind ? 9 : 0,
+				'post_password' => 'protected' === $kind ? 'secret' : '',
+			)
+		);
+		$second = new \WP_Post(
+			(object) array(
+				'ID'            => 43,
+				'post_parent'   => 0,
+				'post_password' => '',
+			)
+		);
+
+		$server                    = $_SERVER;
+		$_SERVER['REQUEST_METHOD'] = 'post' === $kind ? 'POST' : 'GET';
+		$_SERVER['REQUEST_URI']    = match ( $kind ) {
+			'language' => '/de/',
+			'prefixed' => '/de/about/',
+			'multi'    => '/a/b/',
+			default    => '/about/',
+		};
+		unset( $_SERVER['QUERY_STRING'] );
+		try {
+			WP_Mock::userFunction( 'is_404' )->andReturn( 'missing' !== $kind );
+			WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+			WP_Mock::userFunction( 'wp_doing_ajax' )->andReturn( false );
+			WP_Mock::userFunction( 'wp_unslash' )->andReturnUsing( static fn( string $value ): string => $value );
+			WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( static fn( string $url, int $component = -1 ): mixed => parse_url( $url, $component ) );
+			WP_Mock::userFunction( 'get_posts' )->andReturn( in_array( $kind, array( 'duplicate', 'shared_slug' ), true ) ? array( $post, $second ) : array( $post ) );
+			WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'english' === $kind || 'shared_slug' === $kind ? 'en' : 'de', 'de' );
+			WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( 'unprefixed_permalink' === $kind ? 'https://linker.test/about/' : 'https://linker.test/de/about/' );
+			self::assertNull( ( new CrawlHygiene() )->unprefixed_german_target() );
+			$this->assertConditionsMet();
+		} finally {
+			$_SERVER = $server;
+		}
+	}
+
+	/**
+	 * Request shapes that do not identify one published German object.
+	 *
+	 * @return list<array{string}>
+	 */
+	public static function german_target_negatives(): array {
+		return array(
+			array( 'missing' ),
+			array( 'language' ),
+			array( 'prefixed' ),
+			array( 'multi' ),
+			array( 'post' ),
+			array( 'parent' ),
+			array( 'protected' ),
+			array( 'english' ),
+			array( 'duplicate' ),
+			array( 'shared_slug' ),
+			array( 'unprefixed_permalink' ),
+		);
+	}
+
+	/**
+	 * Unprefixed German targets redirect permanently and cache only public destinations.
+	 *
+	 * @dataProvider german_redirect_requests
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @param string $slug      Requested root slug.
+	 * @param string $query     Raw query string, or empty.
+	 * @param string $permalink Published German permalink without a query string.
+	 * @param bool   $logged_in Whether a user is signed in.
+	 * @param string $cache     Expected Cache-Control header.
+	 */
+	public function test_respond_redirects_unprefixed_german_targets_with_their_cache_scope( string $slug, string $query, string $permalink, bool $logged_in, string $cache ): void {
+		$post = new \WP_Post(
+			(object) array(
+				'ID'            => 42,
+				'post_parent'   => 0,
+				'post_password' => '',
+			)
+		);
+
+		$target                    = '' === $query ? $permalink : $permalink . '?' . $query;
+		$server                    = $_SERVER;
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_SERVER['REQUEST_URI']    = '/' . $slug . '/';
+		if ( '' === $query ) {
+			unset( $_SERVER['QUERY_STRING'] );
+		} else {
+			$_SERVER['QUERY_STRING'] = $query;
+		}
+		try {
+			WP_Mock::userFunction( 'is_attachment' )->andReturn( false );
+			WP_Mock::userFunction( 'is_404' )->andReturn( true );
+			WP_Mock::userFunction( 'is_admin' )->andReturn( false );
+			WP_Mock::userFunction( 'wp_doing_ajax' )->andReturn( false );
+			WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( $logged_in );
+			WP_Mock::userFunction( 'wp_unslash' )->andReturnUsing( static fn( string $value ): string => $value );
+			WP_Mock::userFunction( 'wp_parse_url' )->andReturnUsing( static fn( string $url, int $component = -1 ): mixed => parse_url( $url, $component ) );
+			WP_Mock::userFunction( 'get_posts' )->andReturn( array( $post ) );
+			WP_Mock::userFunction( 'pll_get_post_language' )->andReturn( 'de' );
+			WP_Mock::userFunction( 'get_permalink' )->with( $post )->andReturn( $permalink );
+			WP_Mock::userFunction( 'Linker\Commerce\Storefront\headers_sent' )->once()->andReturn( false );
+			WP_Mock::userFunction( 'Linker\Commerce\Storefront\header' )->with( $cache )->once();
+			WP_Mock::userFunction( 'wp_safe_redirect' )->with( $target, 301 )->once()->andReturn( false );
+			( new CrawlHygiene() )->respond();
+			$this->assertConditionsMet();
+		} finally {
+			$_SERVER = $server;
+		}
+	}
+
+	/**
+	 * Public pages, query-bearing policy pages and private account destinations.
+	 *
+	 * @return list<array{string,string,string,bool,string}>
+	 */
+	public static function german_redirect_requests(): array {
+		return array(
+			array( 'about', '', 'https://linker.test/de/about/', false, 'Cache-Control: public, max-age=3600' ),
+			array( 'privacy', 'utm_source=newsletter', 'https://linker.test/de/datenschutz/', false, 'Cache-Control: public, max-age=3600' ),
+			array( 'mein-konto', '', 'https://linker.test/de/mein-konto/', false, 'Cache-Control: private, no-store' ),
+			array( 'about', 'key=abc123', 'https://linker.test/de/about/', false, 'Cache-Control: private, no-store' ),
+			array( 'about', '', 'https://linker.test/de/about/', true, 'Cache-Control: private, no-store' ),
 		);
 	}
 }

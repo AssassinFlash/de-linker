@@ -65,6 +65,8 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'rest_api_init', array( \Linker\Commerce\Presentation\DraftCountEndpoint::class, 'register' ) );
 		WP_Mock::expectActionAdded( 'rest_api_init', array( new AnyInstance( \Linker\Commerce\Landing\ArrivalEndpoint::class ), 'register_routes' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'rest_api_init', array( new AnyInstance( \Linker\Commerce\Landing\InquiryEndpoint::class ), 'register_routes' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
+		WP_Mock::expectActionAdded( 'admin_menu', array( new AnyInstance( \Linker\Commerce\Landing\AttachmentReview::class ), 'menu' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
+		WP_Mock::expectActionAdded( 'admin_post_linker_lp_attachment', array( new AnyInstance( \Linker\Commerce\Landing\AttachmentReview::class ), 'download' ) ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'plugins_loaded', array( $plugin, 'register_commerce' ) );
 		WP_Mock::expectFilterAdded( 'rest_post_dispatch', array( new AnyInstance( \Linker\Commerce\Products\Publication\FreshRest::class ), 'response' ), 20, 3 ); // @phpstan-ignore argument.type (WP_Mock matcher)
 		WP_Mock::expectActionAdded( 'rest_api_init', array( $engineering, 'register_routes' ) );
@@ -117,6 +119,7 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectActionAdded( 'pre_get_posts', array( $search_scope, 'scope' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_redirect_single_search_result', '__return_false' );
 		WP_Mock::expectFilterAdded( 'posts_search', array( $search_scope, 'include_models' ), 10, 2 );
+		WP_Mock::expectFilterAdded( 'posts_search_orderby', array( $search_scope, 'rank_power_matches' ), 10, 2 );
 
 		// AnyInstance matches the object the registration constructs.
 		WP_Mock::expectActionAdded( 'template_redirect', array( new AnyInstance( ProductFilters::class ), 'normalize_query' ), 0 ); // @phpstan-ignore argument.type
@@ -162,6 +165,7 @@ final class PluginTest extends TestCase {
 		WP_Mock::expectFilterAdded( 'seopress_agent_ready_content_signal', array( $crawl, 'content_signal' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'send_headers', array( $crawl, 'feed_link_headers' ), 15 ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'pre_get_posts', array( $crawl, 'product_feed' ), 100 ); // @phpstan-ignore argument.type
+		WP_Mock::expectFilterAdded( 'the_guid', array( $crawl, 'feed_guid' ), 5, 2 ); // @phpstan-ignore argument.type
 		WP_Mock::expectFilterAdded( 'self_link', array( $crawl, 'feed_self_link' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'rss2_head', array( $crawl, 'rss2_hub' ) ); // @phpstan-ignore argument.type
 		WP_Mock::expectActionAdded( 'atom_head', array( $crawl, 'atom_hub' ) ); // @phpstan-ignore argument.type

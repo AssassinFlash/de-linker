@@ -20,6 +20,8 @@
  * @var WC_Email                           $email              The email.
  */
 
+use Linker\Commerce\Genie\ConversationDisplay;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -34,21 +36,28 @@ printf( esc_html__( "As requested on %s, here is your conversation with Genie, L
 ?>
 </p>
 <?php foreach ( $conversation->messages as $message ) : ?>
-<p style="margin: 16px 0 4px;"><strong><?php echo 'assistant' === $message['role'] ? esc_html__( 'Genie', 'linker-commerce' ) : esc_html__( 'You', 'linker-commerce' ); ?></strong></p>
-<blockquote style="margin: 0 0 8px; padding: 8px 16px; border-left: 3px solid <?php echo 'assistant' === $message['role'] ? '#0c7f73' : '#c8d3cf'; ?>; color: #15372f;">
-	<?php echo nl2br( esc_html( $message['content'] ) ); ?>
-	<?php if ( array() !== $message['products'] ) : ?>
-	<ul style="margin: 8px 0 0; padding-left: 18px;">
-		<?php foreach ( $message['products'] as $product ) : ?>
-		<li style="margin: 4px 0;">
-			<a href="<?php echo esc_url( $product['url'] ); ?>" style="color: #0c7f73;"><?php echo esc_html( $product['title'] ); ?></a>
-			<?php if ( '' !== $product['model'] ) : ?>
-			<br /><span style="color: #596e67;"><?php echo esc_html__( 'Model', 'linker-commerce' ) . ' ' . esc_html( $product['model'] ); ?></span>
-			<?php endif; ?>
-		</li>
-		<?php endforeach; ?>
-	</ul>
+	<?php
+	// A request can span the switch between template and plugin versions.
+	$turn = class_exists( ConversationDisplay::class )
+		? ConversationDisplay::turn( $message['role'], $message['content'], $message['products'] )
+		: $message;
+	?>
+<p style="margin: 20px 0 8px;"><strong><?php echo 'assistant' === $message['role'] ? esc_html__( 'Genie', 'linker-commerce' ) : esc_html__( 'You', 'linker-commerce' ); ?></strong></p>
+<blockquote style="margin: 0 0 8px; padding: 12px 14px; overflow-wrap: anywhere; word-wrap: break-word; line-height: 1.6; border-left: 3px solid <?php echo 'assistant' === $message['role'] ? '#0c7f73' : '#c8d3cf'; ?>; color: #15372f;">
+	<?php if ( '' !== $turn['content'] ) : ?>
+		<?php echo nl2br( esc_html( $turn['content'] ) ); ?>
 	<?php endif; ?>
+	<?php foreach ( $turn['products'] as $product ) : ?>
+		<div style="margin: 12px 0 0; padding: 12px; border: 1px solid #d7e6e1; border-radius: 8px; background-color: #f5faf8;">
+			<a href="<?php echo esc_url( $product['url'] ); ?>" style="color: #06675e; font-weight: bold; text-decoration: underline;"><?php echo esc_html( $product['title'] ); ?></a>
+			<?php if ( '' !== $product['model'] ) : ?>
+				<div style="margin-top: 6px; color: #34534a;"><?php echo esc_html__( 'Model', 'linker-commerce' ) . ' ' . esc_html( $product['model'] ); ?></div>
+			<?php endif; ?>
+			<?php if ( isset( $product['detail'] ) ) : ?>
+				<div style="margin-top: 6px; font-size: 13px; line-height: 1.6; color: #435d55;"><?php echo esc_html( $product['detail'] ); ?></div>
+			<?php endif; ?>
+		</div>
+	<?php endforeach; ?>
 </blockquote>
 <?php endforeach; ?>
 <p style="margin-top: 24px;"><?php esc_html_e( "Genie is an AI system, and its answers can contain mistakes. Where an answer differs from the product's datasheet, the datasheet applies.", 'linker-commerce' ); ?></p>

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import tempfile
 import time
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -23,18 +25,6 @@ TOOLKIT_CSVS = (
     TOOLKIT_PATH + "linker-load-profile-template-15min-en.csv",
     TOOLKIT_PATH + "linker-vorlage-lastgang-15min-de.csv",
 )
-PAGINATED = (
-    "/products/page/2/",
-    "/products/page/3/",
-    "/de/produkte/seite/2/",
-    "/de/produkte/seite/3/",
-    "/product-category/inverters/page/2/",
-    "/de/produkt-kategorie/wechselrichter/seite/2/",
-    "/brand/goodwe/page/2/",
-    "/de/marke/goodwe/seite/2/",
-    "/blog/page/2/",
-    "/de/blog/seite/2/",
-)
 CONTACT = ("/contact/", "/de/kontakt/")
 DYNAMIC_QUERIES = tuple(path + "?intent=project" for path in CONTACT)
 DYNAMIC = (
@@ -44,9 +34,12 @@ DYNAMIC = (
     "/de/loesungsentwurf/",
 )
 RETIRED = {"/solution-draft/": "/cart/", "/de/solution-draft/": "/de/loesungsentwurf/"}
+TAXONOMY_PATH = r"(?!(?:page|seite)(?:/|$))[^/?]+(?:/(?!(?:page|seite)(?:/|$))[^/?]+)*"
 ARCHIVE = (
-    r"/(?:products|de/produkte|product-category/[^/?]+|de/produkt-kategorie/[^/?]+"
-    r"|brand/[^/?]+|de/marke/[^/?]+|blog|de/blog)"
+    rf"/(?:products|de/produkte|product-category/{TAXONOMY_PATH}"
+    rf"|de/produkt-kategorie/{TAXONOMY_PATH}"
+    r"|brand/[^/?]+|de/marke/[^/?]+|blog|de/blog"
+    rf"|category/{TAXONOMY_PATH}|de/kategorie/{TAXONOMY_PATH})"
 )
 ARCHIVE_PAGE = re.compile(ARCHIVE + r"/(?:page|seite)/(?:[2-9]|[1-9][0-9]+)/")
 MAX_DISCOVERED = 30
@@ -80,13 +73,20 @@ class Pagination(HTMLParser):
 
 def get(url: str, *, read_body: bool = False) -> tuple[dict[str, str | int], bytes]:
     request = Request(
-        url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"}
+        url,
+        headers={
+            "User-Agent": (
+                "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                "(KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+            )
+        },
     )
     try:
         response = urlopen(request, timeout=45)
     except HTTPError as error:
         response = error
     with response:
+        body: bytes
         if read_body:
             body = response.read()
         else:
@@ -106,11 +106,35 @@ def sitemap_links(url: str, kind: str) -> list[str]:
     result, body = get(url, read_body=True)
     if result["status"] != 200 or result["url"] != url:
         raise ValueError(f"Invalid sitemap response for {url}: {result}")
-    return [
-        node.text.strip()
-        for node in fromstring(body).findall(f"{{*}}{kind}/{{*}}loc")
-        if node.text
-    ]
+    links: list[str] = []
+    for node in fromstring(body).findall(f"{{*}}{kind}/{{*}}loc"):
+        text = node.text
+        if text:
+            links.append(text.strip())
+    return links
+
+
+def _is_archive(path: str) -> bool:
+    return (
+        re.fullmatch(ARCHIVE + "/", path) is not None
+        or ARCHIVE_PAGE.fullmatch(path) is not None
+    )
+
+
+def write_report(path: Path, report: dict[str, object]) -> None:
+    """Write the report atomically so a failed run never leaves half-written JSON."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(
+        "w", dir=path.parent, delete=False, encoding="utf-8"
+    )
+    temp = Path(handle.name)
+    try:
+        with handle:
+            handle.write(json.dumps(report, indent=2))
+        os.replace(temp, path)
+    except BaseException:
+        temp.unlink(missing_ok=True)
+        raise
 
 
 def main() -> None:
@@ -120,9 +144,17 @@ def main() -> None:
     parser.add_argument(
         "--discover-pagination", action=argparse.BooleanOptionalAction, default=True
     )
+    parser.add_argument(
+        "--verify-hits", action=argparse.BooleanOptionalAction, default=True
+    )
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--delay-ms", type=int, default=0)
-    parser.add_argument("--pdf-limit", type=int, default=24, help="OEM PDF sample size; 0 warms all PDFs")
+    parser.add_argument(
+        "--pdf-limit",
+        type=int,
+        default=24,
+        help="OEM PDF sample size; 0 warms all PDFs",
+    )
     args = parser.parse_args()
     if args.workers < 1 or args.delay_ms < 0:
         parser.error("--workers must be positive and --delay-ms must be nonnegative")
@@ -133,22 +165,31 @@ def main() -> None:
     expected = {f"{site}/{name}-sitemap1.xml" for name in (*SITEMAPS, PDF_SITEMAP)}
     if set(index) != expected or len(index) != len(expected):
         raise ValueError("Expected the six HTML sitemaps and the public PDF sitemap")
-    maps = {name: sitemap_links(f"{site}/{name}-sitemap1.xml", "url") for name in SITEMAPS}
+    maps: dict[str, list[str]] = {}
+    for name in SITEMAPS:
+        maps[name] = sitemap_links(f"{site}/{name}-sitemap1.xml", "url")
     if not all(maps.values()):
         raise ValueError("Empty HTML sitemap")
     pdf_map = f"{site}/{PDF_SITEMAP}-sitemap1.xml"
     pdfs = sitemap_links(pdf_map, "url")
     for url in pdfs:
         parsed = urlsplit(url)
-        if parsed[:2] != urlsplit(site)[:2] or not parsed.path.lower().endswith(".pdf") or parsed.query or parsed.fragment:
+        if (
+            parsed[:2] != urlsplit(site)[:2]
+            or not parsed.path.lower().endswith(".pdf")
+            or parsed.query
+            or parsed.fragment
+        ):
             raise ValueError(f"Invalid PDF sitemap location: {url}")
     toolkit = [url for url in pdfs if url.startswith(site + TOOLKIT_PATH)]
     if len(set(toolkit)) != 12 or len(pdfs) != len(set(pdfs)):
         raise ValueError("Expected twelve toolkit PDFs and unique PDF locations")
     oem = [url for url in pdfs if not url.startswith(site + TOOLKIT_PATH)]
-    documents = toolkit + [site + path for path in TOOLKIT_CSVS] + (oem[:args.pdf_limit] if args.pdf_limit else oem)
+    pdf_limit: int = args.pdf_limit
+    oem_sample = oem[:pdf_limit] if pdf_limit else oem
+    documents = toolkit + [site + path for path in TOOLKIT_CSVS] + oem_sample
     public = dict.fromkeys(url for urls in maps.values() for url in urls)
-    public.update(dict.fromkeys(site + path for path in (*PAGINATED, *CONTACT)))
+    public.update(dict.fromkeys(site + path for path in CONTACT))
     if any(urlsplit(url)[:2] != urlsplit(site)[:2] for url in public):
         raise ValueError("Sitemap contains a URL outside the target site")
     private = [site + path for path in (*DYNAMIC, *DYNAMIC_QUERIES)]
@@ -157,14 +198,18 @@ def main() -> None:
         public.pop(url, None)
     urls = list(public) + list(private) + list(redirects) + [pdf_map] + documents
 
-    def request(url: str, *, discover: bool = False) -> tuple[dict[str, str | int], set[str]]:
+    def request(
+        url: str,
+        *,
+        discover: bool = False,
+    ) -> tuple[dict[str, str | int], set[str]]:
         path = urlsplit(url).path
-        archive = discover and args.discover_pagination and (
-            re.fullmatch(ARCHIVE + "/", path) or ARCHIVE_PAGE.fullmatch(path)
-        )
+        archive = False
+        if discover and args.discover_pagination:
+            archive = _is_archive(path)
         if args.delay_ms:
             time.sleep(args.delay_ms / 1000)
-        result, body = get(url, read_body=bool(archive))
+        result, body = get(url, read_body=archive)
         links: set[str] = set()
         if archive and result["status"] == 200 and result["url"] == url:
             pagination = Pagination(url)
@@ -172,12 +217,12 @@ def main() -> None:
             links = pagination.links
         return result, links
 
-    first = {}
+    first: dict[str, dict[str, str | int]] = {}
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         batch = urls.copy()
         remaining = MAX_DISCOVERED
         while batch:
-            discovered = set()
+            discovered: set[str] = set()
             warm = pool.map(partial(request, discover=True), batch)
             for url, (result, links) in zip(batch, warm, strict=True):
                 first[url] = result
@@ -186,18 +231,25 @@ def main() -> None:
             public.update(dict.fromkeys(batch))
             urls.extend(batch)
             remaining -= len(batch)
-        second = {
-            url: result for url, (result, _) in zip(urls, pool.map(request, urls), strict=True)
-        }
-
-    failed = []
-    for url, result in second.items():
-        expected = redirects.get(url, url)
-        attempts = (first[url], result)
-        ok = all(read["status"] == 200 and read["url"] == expected for read in attempts)
-        if url in public or url in documents or url == pdf_map:
-            ok = ok and result["cache"] == "hit"
+        if args.verify_hits:
+            second = {
+                url: result
+                for url, (result, _) in zip(urls, pool.map(request, urls), strict=True)
+            }
         else:
+            second = first
+
+    failed: list[str] = []
+    for url, result in second.items():
+        destination = redirects.get(url, url)
+        attempts = (first[url], result)
+        ok = all(
+            read["status"] == 200 and read["url"] == destination for read in attempts
+        )
+        if url in public or url in documents or url == pdf_map:
+            if args.verify_hits:
+                ok = ok and result["cache"] == "hit"
+        elif args.verify_hits or url in private:
             ok = ok and all(
                 read["cache"] != "hit"
                 and "no-cache" in str(read["server_policy"])
@@ -213,7 +265,7 @@ def main() -> None:
     public_reads = reads(public)
     dynamic_reads = reads(private)
     retired_reads = reads(redirects)
-    report = {
+    report: dict[str, object] = {
         "sitemaps": {**maps, PDF_SITEMAP: pdfs},
         "pdf_sitemap": reads([pdf_map])[pdf_map],
         "documents": reads(documents),
@@ -222,7 +274,7 @@ def main() -> None:
         "retired": retired_reads,
         "failed": failed,
     }
-    args.output.write_text(json.dumps(report, indent=2))
+    write_report(args.output, report)
     for name, entries in maps.items():
         print(f"{name}: {len(entries)} URLs")
     print(

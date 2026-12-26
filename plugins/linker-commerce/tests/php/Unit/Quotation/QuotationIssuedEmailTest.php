@@ -108,6 +108,32 @@ final class QuotationIssuedEmailTest extends TestCase {
 		$order->allows( 'get_meta' )->with( OrderLocale::META )->andReturn( 'en_US' );
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( 'QT-2026-0001' );
 		$order->allows( 'get_meta' )->with( Issuer::ISSUED_META )->andReturn( '1760000000' );
+		$order->allows( 'get_meta' )->with( Issuer::FILE_META )->andReturn( '20/quote.pdf' );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\IssuedTerms::META )->andReturn(
+			array(
+				'order_id'    => 20,
+				'number'      => 'QT-2026-0001',
+				'issued'      => '1760000000',
+				'currency'    => 'EUR',
+				'total'       => '119',
+				'total_tax'   => '19',
+				'lines'       => array(
+					array(
+						'product_id'   => 9,
+						'variation_id' => 0,
+						'quantity'     => 1,
+						'name'         => 'Inverter',
+						'sku'          => 'PV1',
+						'subtotal'     => '100',
+						'total'        => '100',
+					),
+				),
+				'fees'        => array(),
+				'taxes'       => array(),
+				'valid_until' => '2025-11-08',
+				'expires_at'  => 1762646400,
+			)
+		);
 		$order->allows( 'get_meta' )->with( QuotationIssuedEmail::ACCEPTED )->andReturn( '' );
 		$order->allows( 'get_meta' )->with( \Linker\Commerce\Inquiry\Assessment\Reviews::ERASED )->andReturn( '' );
 		$order->allows( 'update_meta_data' );

@@ -1,3 +1,4 @@
+import { InquiryCountry, InquiryName } from "./InquiryFields";
 import { useLayoutEffect, useRef } from "react";
 import { InquiryVerification } from "./InquiryVerification";
 import { AnimatePresence, motion } from "framer-motion";
@@ -36,6 +37,8 @@ export function QuickCard({
 	fullModalOpen,
 }: Props) {
 	const isDe = t.langCode === "de";
+	const fieldClass =
+		"min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3 py-2.5 text-base text-white placeholder:text-white/60 focus:border-emerald-400 focus:outline-2 focus:outline-offset-2 focus:outline-emerald-400";
 	const dock = useRef<HTMLButtonElement>(null);
 	const expand = useRef<HTMLButtonElement>(null);
 	const invitation = useRef<HTMLButtonElement>(null);
@@ -215,7 +218,7 @@ export function QuickCard({
 								noValidate
 								className="space-y-4"
 							>
-								<p className="break-words text-xs">{summary}</p>
+								{summary && <p className="break-words text-sm">{summary}</p>}
 								<QuickInquiryDetails form={form} setForm={setForm} t={t} />
 								<div className="grid grid-cols-3 gap-1.5">
 									{t.form.scales.map((sc, index) => (
@@ -237,22 +240,45 @@ export function QuickCard({
 									))}
 								</div>
 
-								<input
-									disabled={form.pending}
-									type="email"
-									value={form.email}
-									onChange={(e) => {
-										setForm((p) => ({
-											...p,
-											email: e.target.value,
-											error: "",
-										}));
-									}}
-									placeholder={t.form.emailPh}
-									aria-label={t.form.emailLabel}
-									className="w-full rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-xs text-white placeholder:text-white/45 focus:border-emerald-400 focus:outline-none"
-									required
+								<InquiryCountry
+									id="quick-country"
+									label={isDe ? "Projektland" : "Project country"}
+									t={t}
+									form={form}
+									setForm={setForm}
+									className={fieldClass}
 								/>
+								<InquiryName
+									id="quick-name"
+									t={t}
+									form={form}
+									setForm={setForm}
+									className={fieldClass}
+								/>
+								<div>
+									<label
+										className="mb-2 block text-sm font-semibold leading-snug"
+										htmlFor="quick-email"
+									>
+										{isDe ? "Geschäftliche E-Mail" : "Work email"}
+									</label>
+									<input
+										id="quick-email"
+										disabled={form.pending}
+										type="email"
+										value={form.email}
+										onChange={(e) =>
+											setForm((p) => ({
+												...p,
+												email: e.target.value,
+												error: "",
+											}))
+										}
+										placeholder={t.form.emailPh}
+										className={fieldClass}
+										required
+									/>
+								</div>
 
 								<label className="flex items-start gap-3 text-[13px] leading-relaxed text-white/75 cursor-pointer">
 									<input
@@ -284,7 +310,7 @@ export function QuickCard({
 									<button
 										type="submit"
 										disabled={form.pending}
-										className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-400 px-4 py-3 text-xs font-bold text-[#07150f] transition hover:bg-emerald-300 cursor-pointer"
+										className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-emerald-400 px-4 py-3 text-xs font-bold text-[#07150f] transition hover:bg-emerald-300 cursor-pointer"
 									>
 										<span>
 											{form.pending
@@ -304,7 +330,7 @@ export function QuickCard({
 											nextFocus.current = invitation;
 											setSideState("card");
 										}}
-										className="rounded-full border border-white/15 px-3 py-2.5 text-[11px] text-white/75 hover:text-white cursor-pointer"
+										className="min-h-11 rounded-full border border-white/15 px-3 py-2.5 text-[11px] text-white/75 hover:text-white cursor-pointer"
 									>
 										{isDe ? "Zurück" : "Back"}
 									</button>

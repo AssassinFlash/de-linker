@@ -80,7 +80,7 @@ final class LivingProofSurfaces {
 		$copy     = self::copy( 'tools', $lang );
 		$bg       = self::background( $atts );
 		$portrait = self::asset( 'chester-john.webp' );
-		$inquiry  = PageUrls::translated( 'inquiry', $lang );
+		$inquiry  = self::service_inquiry_url( $lang );
 		$links    = array(
 			PageUrls::translated( 'solution-configurator', $lang ),
 			PageUrls::translated( 'inverter-battery-compatibility', $lang ),
@@ -101,6 +101,32 @@ final class LivingProofSurfaces {
 		ob_start();
 		require dirname( __DIR__, 2 ) . '/templates/living-proof/tools.php';
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Build the service expert's project-intake URL from the real contact page.
+	 *
+	 * The old `inquiry` slug is not a published page. Resolving it produced an
+	 * empty href on the home and service pages, so the CTA reloaded the current
+	 * page. The contact page is the canonical intake for every language.
+	 *
+	 * @param string $lang Public edition.
+	 */
+	private static function service_inquiry_url( string $lang ): string {
+		$contact = PageUrls::translated( 'contact', $lang );
+		if ( '' === $contact ) {
+			return PageUrls::page( 'contact' );
+		}
+		return (string) add_query_arg(
+			array(
+				'intent'    => 'project',
+				'kind'      => 'service',
+				'title'     => 'de' === $lang ? 'Linker Dienstleistungen' : 'Linker services',
+				'source'    => (string) get_permalink( get_queried_object_id() ),
+				'source_id' => (int) get_queried_object_id(),
+			),
+			$contact
+		);
 	}
 
 	/**
@@ -172,7 +198,7 @@ final class LivingProofSurfaces {
 	 */
 	public static function video( string $base ): void {
 		?>
-		<video muted loop playsinline webkit-playsinline disablepictureinpicture preload="none" poster="<?php echo esc_url( $base . '.webp' ); ?>" aria-hidden="true">
+		<video muted loop playsinline webkit-playsinline disablepictureinpicture preload="none" data-poster="<?php echo esc_url( $base . '.webp' ); ?>" aria-hidden="true">
 			<source data-src="<?php echo esc_url( $base . '.webm' ); ?>" type="video/webm">
 			<source data-src="<?php echo esc_url( $base . '.mp4' ); ?>" type="video/mp4">
 		</video>

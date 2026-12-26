@@ -12,21 +12,23 @@ const map={101:101,201:101,102:102,202:102,103:103,203:103,104:104,204:104,105:1
 function fixture(ids,{language='en',page=null,family=false,allowed=true}={}){
  const label=language==='de'?'Vergleichen':'Compare';
  const rows=[{id:201,compareId:101,name:'Modell A',compareLabel:'Vergleichen: Modell A'},{id:202,addToCartUrl:'/de/loesungsentwurf/?add-to-cart=202',compareId:102,name:'Modell B',quoteTitle:'Modell B',sku:'B-2',url:'/de/produkt/b/',image:'/b.webp',quoteUrl:'/de/kontakt/?product_id=202',whatsappUrl:'https://wa.me/8613312892178?text=Modell%20B%20B-2',compareLabel:'Vergleichen: Modell B'}];
- const markup=family?`<article data-linker-family-card data-compare-identities='${JSON.stringify(map)}'>
-  <script type="application/json" data-linker-products>${JSON.stringify(rows)}</script>
+ const markup=family?`<article data-linker-family-card data-linker-family-url="/wp-json/linker/v1/family-cards?family=203&amp;lang=de" data-compare-identities='${JSON.stringify(map)}'>
   <button data-compare-product="101" aria-pressed="false" aria-label="Vergleichen: Modell A">${label}</button>
   <a data-linker-direct-inquiry href="/de/kontakt/">Direktanfrage</a>
   <a class="lk-wa-icon" href="https://wa.me/8613312892178">WhatsApp</a>
   <a data-card-atc hidden>Zum Lösungsentwurf hinzufügen</a>
   <div class="sf-card-pills-wrap"><button type="button" class="sf-card-pill" aria-current="true" data-linker-select-product="201">Modell A</button>
-  <details class="sf-card-pills-more card-product-picker" open><summary>+1</summary><div class="sf-card-pills-drawer"><button type="button" class="sf-card-pill" data-linker-select-product="202">Modell B</button></div></details></div></article>`:
+  <details class="sf-card-pills-more card-product-picker" open><summary>+1</summary><div class="sf-card-pills-drawer"><button type="button" class="sf-card-pill" data-linker-select-product="202" data-linker-model-url="#modell-b">Modell B</button></div></details></div></article>`:
   `<section data-compare-identities='${JSON.stringify(map)}'>${[101,102,103,104,105].map(id=>`<button data-compare-product="${id}" aria-pressed="false">${label}</button>`).join('')}</section>`;
  const dom=new JSDOM(`${markup}<a data-compare-chip data-compare-page="/${language}/compare/" data-compare-max="4" hidden><span data-compare-count></span></a>${page===null?'':`<div id="linker-compare" data-compare-ids="${page}"></div>`}`,{url:'https://linker.test/',runScripts:'outside-only'});
  const {window}=dom;
  window.linkerFunctionalConsent=()=>allowed;
  if(ids.length) window.sessionStorage.setItem('linkerCompareIds',JSON.stringify(ids));
  window.eval(script);
- if(family)window.eval(familyScript);
+ if(family){
+  window.fetch=async()=>({ok:true,json:async()=>rows});
+  window.eval(familyScript);
+ }
  return window;
 }
 const stored=win=>JSON.parse(win.sessionStorage.getItem('linkerCompareIds'));
@@ -76,10 +78,11 @@ test('an opened comparison replaces stale tab selection with normalized server i
  assert.equal(win.document.querySelector('[data-compare-chip]').getAttribute('href'),'/de/compare/?ids=101,102');
 });
 
-test('choosing a family model immediately repaints its selection and localized accessible name',()=>{
+test('choosing a family model immediately repaints its selection and localized accessible name',async()=>{
  const win=fixture(['202'],{language:'de',family:true});
  assert.equal(control(win,101).getAttribute('aria-pressed'),'false');
  win.document.querySelector('.sf-card-pills-drawer [data-linker-select-product="202"]').click();
+ await new Promise(resolve=>setTimeout(resolve,0));
  const selected=control(win,102);
  assert.equal(selected.getAttribute('aria-pressed'),'true');
  assert.equal(selected.getAttribute('aria-label'),'Vergleichen: Modell B');
@@ -94,10 +97,11 @@ test('choosing a family model immediately repaints its selection and localized a
  assert.equal(stored(win),null);
 });
 
-test('the family draft action follows the selected article and disappears for an unavailable model',()=>{
+test('the family draft action follows the selected article and disappears for an unavailable model',async()=>{
  const win=fixture([],{language:'de',family:true});
  const draft=win.document.querySelector('[data-card-atc]');
  win.document.querySelector('[data-linker-select-product="202"]').click();
+ await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(draft.hidden,false);
  assert.equal(draft.getAttribute('href'),'/de/loesungsentwurf/?add-to-cart=202');
  win.document.querySelector('[data-linker-select-product="201"]').click();
@@ -105,9 +109,10 @@ test('the family draft action follows the selected article and disappears for an
  assert.equal(draft.hasAttribute('href'),false);
 });
 
-test('the quote and chat entries both use the selected family member',()=>{
+test('the quote and chat entries both use the selected family member',async()=>{
  const win=fixture([],{language:'de',family:true});
  win.document.querySelector('[data-linker-select-product="202"]').click();
+ await new Promise(resolve=>setTimeout(resolve,0));
  const quote=win.document.querySelector('[data-linker-direct-inquiry]');
  assert.deepEqual(JSON.parse(quote.dataset.linkerDirectInquiry),{
   surface:'product-card',product_id:202,sku:'B-2',title:'Modell B',thumb_url:'/b.webp',url:'/de/produkt/b/'
@@ -277,3 +282,36 @@ test('extended specifications can be opened and closed without resetting differe
  assert.equal(control.getAttribute('aria-expanded'), 'false');
  dom.window.close();
 });
+
+test('a filtered card blocks the old actions until the latest picked model arrives',async()=>{
+ const w=fixture([],{language:'de',family:true});
+ try{
+  let calls=0,finish;
+  w.fetch=()=>{calls++;return new Promise(resolve=>{finish=resolve;});};
+  const card=w.document.querySelector('[data-linker-family-card]');
+  const choose=id=>card.querySelector('[data-linker-select-product="'+id+'"]').click();
+  choose(202);
+  assert.equal(card.getAttribute('aria-busy'),'true');
+  for(const el of card.querySelectorAll('a,[data-compare-product]'))assert(el.hasAttribute('inert'));
+  choose(201);
+  assert.equal(calls,1);
+  finish({ok:true,json:async()=>[{id:202,sku:'B-2'},{id:201,sku:'A-1',compareId:101}]});
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(card.dataset.sku,'A-1');
+  assert.equal(card.querySelectorAll('[inert]').length,0);
+  assert(!card.hasAttribute('aria-busy'));
+  assert.equal(w.location.hash,'');
+ }finally{w.close();}
+});
+
+for(const reason of ['no matching row','network unavailable']){
+ test('open the chosen product when family data has '+reason,async()=>{
+  const w=fixture([],{language:'de',family:true});
+  try{
+   w.fetch=async()=>{if(reason==='network unavailable')throw new Error('offline');return {ok:true,json:async()=>[{id:201}]};};
+   w.document.querySelector('[data-linker-select-product="202"]').click();
+   await new Promise(resolve=>setTimeout(resolve,0));
+   assert.equal(w.location.hash,'#modell-b');
+  }finally{w.close();}
+ });
+}

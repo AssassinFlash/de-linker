@@ -18,6 +18,7 @@
  */
 import { openHeaderAccount } from '../lib/account-entry';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,6 +27,12 @@ import { join } from 'node:path';
  * Internal dependencies
  */
 import { instance, REPO_ROOT, wp } from '../lib/instance';
+import {
+	findReceipt,
+	issueOwnerFiles,
+	removeOwnerFiles,
+	supportReceipts,
+} from '../lib/account-documents';
 import { seedConsentCookies } from '../lib/consent';
 
 /** The site's own sign-in form; the logout test signs in through it. */
@@ -213,63 +220,11 @@ function makeOwner(tag: string): { owner: Owner; other: Customer } {
 	};
 }
 
-/** Stores an original file of each kind through the native file stores. */
-function issueOwnerFiles(
-	owner: Owner,
-	locale: Language['lang']
-): { number: string; quote_sha: string; report_sha: string; later: number } {
-	return JSON.parse(
-		wp([
-			'eval',
-			String.raw`
-			$order = wc_get_order( ${owner.order} );
-			foreach ( $order->get_items() as $item ) {
-				$item->set_subtotal( '420.00' );
-				$item->set_total( '420.00' );
-				$item->save();
-			}
-			$order->set_billing_email( '${owner.email}' );
-			$order->update_meta_data( \Linker\Commerce\Inquiry\OrderLocale::META, '${locale === 'de' ? 'de_DE_formal' : 'en_US'}' );
-			$order->set_status( \Linker\Commerce\Inquiry\Statuses::QUOTATION );
-			$order->save();
-
-			$quote = wc_get_order( ${owner.order} );
-			$quotes = new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Quotation\Issuer::DIRECTORY );
-			$number = $quote->get_meta( \Linker\Commerce\Quotation\Issuer::NUMBER_META );
-			$quote_path = $quotes->path( $quote->get_meta( \Linker\Commerce\Quotation\Issuer::FILE_META ) );
-			if ( '' === $number || '' === $quote_path ) {
-				throw new RuntimeException( 'Woo did not issue and store the quotation PDF' );
-			}
-			$reports = new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Account\SavedSolutions::REPORTS_DIRECTORY );
-			$renderer = new \Linker\Commerce\Quotation\Renderer( WP_PLUGIN_DIR . '/linker-commerce/linker-commerce.php' );
-			$report = $renderer->pdf( '<h1>Saved solution archive</h1><p>Reference E2E-1142</p>' );
-			$stored = $reports->write( ${owner.solution}, 'saved-solution-archive', $report );
-			update_post_meta( ${owner.solution}, \Linker\Commerce\Account\SavedSolutions::REPORT_META, $stored );
-			$later = wc_create_order( array( 'customer_id' => ${owner.id}, 'status' => 'cancelled' ) );
-			echo wp_json_encode( [
-				'number' => $number,
-				'quote_sha' => hash_file( 'sha256', $quote_path ),
-				'report_sha' => hash_file( 'sha256', $reports->path( $stored ) ),
-				'later' => $later->get_id(),
-			] );`,
-		]).trim()
-	);
-}
-
-function removeOwnerFiles(owner: Owner): void {
-	wp([
-		'eval',
-		String.raw`
-		(new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Quotation\Issuer::DIRECTORY ))->delete_owner( ${owner.order} );
-		(new \Linker\Commerce\Account\PrivateFiles( \Linker\Commerce\Account\SavedSolutions::REPORTS_DIRECTORY ))->delete_owner( ${owner.solution} );`,
-	]);
-}
-
 async function downloadPDF(
 	page: Page,
 	action: Locator,
 	storedHash: string
-): Promise<void> {
+): Promise<Buffer> {
 	const pending = page.waitForEvent('download');
 	await action.click();
 	const download = await pending;
@@ -278,6 +233,7 @@ async function downloadPDF(
 		const pdf = readFileSync((await download.path())!);
 		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 		expect(createHash('sha256').update(pdf).digest('hex')).toBe(storedHash);
+		return pdf;
 	} finally {
 		await download.delete();
 	}
@@ -1058,7 +1014,31 @@ for (const language of LANGUAGES) {
 
 				await page.locator('#billing_first_name').fill('Erika');
 				await page.locator('#billing_last_name').fill('Mustermann');
-				await page.locator('#billing_country').selectOption('DE');
+				// SelectWoo hides the native select. Check the control a buyer actually uses.
+				const country = page.locator(
+					'#billing_country_field .select2-selection--single'
+				);
+				await expect(country).toBeVisible();
+				await expect(country).toHaveCSS('height', '52px');
+				await page.locator('#billing_address_1').focus();
+				await page.keyboard.press('Shift+Tab');
+				await expect(country).toBeFocused();
+				await expect(country).not.toHaveCSS('box-shadow', 'none');
+				await country.click();
+				await expect(
+					page.locator('.select2-dropdown .select2-search__field')
+				).toHaveCSS('height', '44px');
+				await page
+					.locator('.select2-results')
+					.getByText(
+						language.lang === 'en' ? 'Germany' : 'Deutschland',
+						{ exact: true }
+					)
+					.first()
+					.click();
+				await expect(page.locator('#billing_country')).toHaveValue(
+					'DE'
+				);
 				await page.locator('#billing_address_1').fill('Triftstraße 5');
 				await page.locator('#billing_postcode').fill('80538');
 				await page.locator('#billing_city').fill('München');
@@ -1218,41 +1198,25 @@ for (const language of LANGUAGES) {
 				reducedMotion: 'reduce',
 			});
 			let later = 0;
+			let support = 0;
+			let resolved = 0;
 			try {
 				const files = issueOwnerFiles(owner, language.lang);
 				later = files.later;
+				support = files.support;
+				resolved = files.resolved;
 				await seedConsentCookies(context);
 				const page = await context.newPage();
 				await signIn(page, owner, language.account);
 				const english = language.lang === 'en';
-				const search = page
-					.locator('.linker-account-main')
-					.getByRole('search', {
-						name: english ? 'Find an inquiry' : 'Anfrage finden',
-					});
-				await search
-					.getByLabel(english ? 'Inquiry number' : 'Anfragenummer')
-					.fill(`#${owner.order}`);
-				await search
-					.getByRole('button', {
-						name: english ? 'Search' : 'Suchen',
-					})
-					.click();
-				await expect(page).toHaveURL(
-					(url) =>
-						url.pathname === language.inquiries &&
-						url.searchParams.get('inquiry_number') ===
-							`#${owner.order}`
-				);
-				const exact = page.locator(
-					`.linker-account-inquiry[data-inquiry="${owner.order}"]`
-				);
-				await expect(
-					page.locator('.linker-account-inquiry[data-inquiry]')
-				).toHaveCount(1);
-				await expect(
-					page.locator(`[data-inquiry="${later}"]`)
-				).toHaveCount(0);
+				const receipt = {
+					id: owner.order,
+					other: later,
+					path: language.inquiries,
+					english,
+				};
+				await findReceipt(page, receipt, '#' + owner.order);
+				const exact = await findReceipt(page, receipt, files.number);
 				await expectNoOverflow(page, width);
 				await shot(page, `${tag}-inquiry-search`);
 				const translated = LANGUAGES.find(
@@ -1269,7 +1233,7 @@ for (const language of LANGUAGES) {
 						(url) =>
 							url.pathname === entry.inquiries &&
 							url.searchParams.get('inquiry_number') ===
-								`#${owner.order}`
+								files.number
 					);
 					await expect(exact).toBeVisible();
 				}
@@ -1278,7 +1242,14 @@ for (const language of LANGUAGES) {
 					page.locator('[data-action="quotation"]')
 				).toBeVisible();
 
+				const inquiryUrl = page.url();
 				await page.goto(base() + language.account);
+				const recent = page
+					.locator('.linker-account-doc')
+					.filter({ hasText: files.number });
+				await expect(
+					recent.locator('[data-action="document-inquiry"]')
+				).toHaveAttribute('href', inquiryUrl);
 				await page
 					.locator(
 						`.linker-account-content a[href$="${language.documents}"]:visible`
@@ -1299,7 +1270,7 @@ for (const language of LANGUAGES) {
 				await shot(page, `${tag}-owner-files`);
 				await downloadPDF(
 					page,
-					quotation.getByRole('link'),
+					quotation.locator('.linker-account-row-end a'),
 					files.quote_sha
 				);
 				await downloadPDF(
@@ -1307,10 +1278,49 @@ for (const language of LANGUAGES) {
 					report.getByRole('link'),
 					files.report_sha
 				);
+				const original = quotation.locator(
+					'[data-action="document-inquiry"]'
+				);
+				await expect(original).toHaveAttribute('href', inquiryUrl);
+				await original.click();
+				await expect(page).toHaveURL(inquiryUrl);
+				await expectNoOverflow(page, width);
+				await shot(page, `${tag}-owner-quotation`);
+				for (const { id, request } of await supportReceipts(
+					page,
+					files,
+					english
+				)) {
+					await request.click();
+					await expect(page).toHaveURL((url) =>
+						url.pathname.endsWith('/' + id + '/')
+					);
+					await expectNoOverflow(page, width);
+					await page.locator('a[data-previous-receipt]').click();
+					await expect(page).toHaveURL(inquiryUrl);
+				}
+				const pdf = await downloadPDF(
+					page,
+					page.locator('[data-action="quotation"]'),
+					files.quote_sha
+				);
+				const text = execFileSync('pdftotext', ['-layout', '-', '-'], {
+					input: pdf,
+					encoding: 'utf8',
+				}).replace(/[€\s]+/g, ' ');
+				expect(text).toContain(files.number);
+				expect(text).toContain(`#${owner.order}`);
+				expect(text).toMatch(/GW5K-ETA-G20 1 100[.,]00 100[.,]00/);
+				expect(text).toMatch(/GW5K-ETA-G20 2 100[.,]00 180[.,]00/);
+				expect(text).toMatch(/GW8\.3-BAT-D-G20 1 240[.,]00 240[.,]00/);
+				expect(text).toMatch(
+					english ? /Discount 20[.,]00/ : /Rabatt 20[.,]00/
+				);
+				expect(text).toMatch(/\(net(?:to)?\) 520[.,]00/);
 			} finally {
 				await context.close();
 				removeOwnerFiles(owner);
-				remove([owner, other], [owner.order, later]);
+				remove([owner, other], [owner.order, later, support, resolved]);
 			}
 		});
 

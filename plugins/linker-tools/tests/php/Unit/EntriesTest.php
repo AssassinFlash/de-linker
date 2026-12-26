@@ -22,23 +22,33 @@ final class EntriesTest extends TestCase {
 
 	use PageQuery;
 
-	/** The adviser receives the storefront's account entry without allocating a header row. */
-	public function test_workspace_exposes_guest_link_destinations_on_the_mount(): void {
+	/** The dock and the full page both send guests back to this language's workspace. */
+	public function test_guest_account_links_return_to_the_localized_workspace(): void {
 		require_once dirname( __DIR__, 4 ) . '/linker-commerce/includes/Account/AuthTemplates.php';
-		$this->frontend( 'de', array( 'type' => 'other' ), registration: true );
-		WP_Mock::userFunction(
-			'wc_get_account_endpoint_url',
-			array(
-				'args'   => array( 'register' ),
-				'return' => 'https://de-linker.test/de/mein-konto/register/',
-			)
-		);
+		$this->frontend( 'de', array( 'type' => 'other' ), language: 'de', registration: true );
+		WP_Mock::userFunction( 'wc_get_account_endpoint_url' )->with( 'register' )->andReturn( 'https://de-linker.test/de/mein-konto/register/' );
+		WP_Mock::userFunction( 'wp_scripts', array( 'return' => static fn() => new FakeScripts() ) );
+		$entries = new Entries( '/plugin/linker-tools.php' );
+		$dock    = $this->capture( array( $entries, 'dock' ) );
+		$target  = '?redirect_to=' . rawurlencode( 'https://de-linker.test/de/genie/' );
+		foreach ( array( $dock, $entries->workspace_shortcode() ) as $html ) {
+			$this->assertStringContainsString( 'data-register-url="https://de-linker.test/de/mein-konto/register/' . $target . '"', $html );
+			$this->assertStringContainsString( 'data-account-url="https://de-linker.test/de/my-account/' . $target . '"', $html );
+			$this->assertStringNotContainsString( 'data-genie-nonce-url=', $html );
+			$this->assertStringNotContainsString( 'data-rest-nonce=', $html );
+			$this->assertStringNotContainsString( 'linker-guest-account-links', $html );
+		}
+	}
+
+	/** Genie reuses both storefront supply labels instead of promising warehouse stock. */
+	public function test_supply_labels_follow_the_storefront(): void {
+		$commerce = dirname( __DIR__, 4 ) . '/linker-commerce/includes/';
+		require_once $commerce . 'Products/DownloadReader.php';
+		require_once $commerce . 'Storefront/ProductView.php';
+		$this->frontend( 'en', array( 'type' => 'other' ) );
 		$html = ( new Entries( '/plugin/linker-tools.php' ) )->workspace_shortcode();
-		$this->assertStringContainsString( 'data-register-url="https://de-linker.test/de/mein-konto/register/"', $html );
-		$this->assertStringNotContainsString( 'data-genie-nonce-url=', $html );
-		$this->assertStringNotContainsString( 'data-rest-nonce=', $html );
-		$this->assertStringContainsString( 'data-account-url=', $html );
-		$this->assertStringNotContainsString( 'linker-guest-account-links', $html );
+		$this->assertStringContainsString( 'data-project-supply="Project supply — lead time in quotation"', $html );
+		$this->assertStringContainsString( 'data-supply-request="Availability on project request"', $html );
 	}
 
 	/** Signed-in requests retain the nonce and its renewal URL. */
@@ -681,6 +691,7 @@ JS
 			'other'    => 'search',
 		);
 		$this->query( $kinds[ $page['type'] ?? 'other' ], $locale, $language );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $args, string $url ): string => $url . '?redirect_to=' . $args['redirect_to'] );
 		WP_Mock::userFunction(
 			'rest_url',
 			array(

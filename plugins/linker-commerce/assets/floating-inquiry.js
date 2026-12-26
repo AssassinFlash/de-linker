@@ -18,8 +18,9 @@
 			return element.getBoundingClientRect().height > 0 && getComputedStyle( element ).visibility === 'visible';
 		}
 
+		const overlaps = new Set();
 		function covered() {
-			return body.classList.contains( 'product-filter-open' ) || Boolean( body.querySelector( popup ) ) ||
+			return overlaps.size > 0 || body.classList.contains( 'product-filter-open' ) || Boolean( body.querySelector( popup ) ) ||
 				Array.from( body.querySelectorAll( notice ) ).some( visible );
 		}
 
@@ -45,10 +46,53 @@
 		window.addEventListener( 'resize', syncCoverage, { passive: true } );
 
 		if ( bar ) {
-			new ResizeObserver( () => {
-				const height = bar.getBoundingClientRect().height;
-				if ( height ) body.style.setProperty( '--lk-mobile-action-h', height + 'px' );
-			} ).observe( bar );
+			function trackCoverage( entries ) {
+				for ( const entry of entries ) {
+					if ( entry.isIntersecting ) overlaps.add( entry.target );
+					else overlaps.delete( entry.target );
+				}
+				syncCoverage();
+			}
+
+			// Only the current product's actions duplicate the dock across the viewport.
+			const primary = body.querySelector( '#tv-storefront-pdp .pdp-buy-inner > .lk-inquiry-actions' );
+			if ( primary ) new IntersectionObserver( trackCoverage ).observe( primary );
+			const targets = Array.from( body.querySelectorAll(
+				'#tv-storefront-pdp .pdp-purchase :is(.pdp-price, .pdp-product-tools, .lk-inquiry-actions), #linker-products .product-results,' +
+				' #linker-compatibility-matrix :is(.lk-matrix-filters, .lk-matrix-series, .lk-matrix-handoff),' +
+				' #tv-blog-single-v1 .lk-blog-equipment .lk-inquiry-actions,' +
+				' #tv-blog-single-v1 :is(.linker-contact-invitation-actions, .reader-actions)'
+			) ).filter( ( target ) => target !== primary );
+			const dock = targets.length ? body.querySelector( '.lk-glass-dock' ) : null;
+			let observer;
+			function measure() {
+				const row = ( phone.matches ? bar : dock )?.getBoundingClientRect();
+				if ( phone.matches && row.height ) body.style.setProperty( '--lk-mobile-action-h', row.height + 'px' );
+				if ( ! targets.length ) return;
+				observer?.disconnect();
+				targets.forEach( ( target ) => overlaps.delete( target ) );
+				if ( ! row?.height ) {
+					syncCoverage();
+					return;
+				}
+
+				// The phone controls share a row with Genie. On desktop only
+				// the centered dock competes with the product's own actions.
+				const margins = [
+					-row.top,
+					phone.matches ? 0 : row.right - document.documentElement.clientWidth,
+					row.bottom - window.innerHeight,
+					phone.matches ? 0 : -row.left,
+				];
+				observer = new IntersectionObserver( trackCoverage, {
+					rootMargin: margins.map( ( margin ) => Math.ceil( margin ) + 'px' ).join( ' ' ),
+				} );
+				targets.forEach( ( target ) => observer.observe( target ) );
+			}
+			const resize = new ResizeObserver( measure );
+			resize.observe( bar );
+			if ( dock ) resize.observe( dock );
+			if ( targets.length ) window.addEventListener( 'resize', measure, { passive: true } );
 		}
 
 		const key = 'lk_proactive_inquiry_seen';

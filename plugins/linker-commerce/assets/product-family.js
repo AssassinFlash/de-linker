@@ -1,41 +1,16 @@
-/**
- * The catalogue family cards' model picker (docs/acceptance/2026-10-11/16/
- * working/replica-r4/EVIDENCE.md §6-2: the live shop lists one card per
- * family, the card's picker switches the article it shows).
- *
- * Everything is read from the markup the family grid printed: the card's
- * `data-linker-products` payload holds each member article's values, the
- * picker's links carry the member ids, and the card's own data attributes
- * and elements ([data-card-title], [data-card-sku], [data-card-selection],
- * the media link and image, price, availability) are the fields a switch
- * updates — the same contract the live page's catalogue script reads.
- */
+/** Catalogue model selection. The server owns the eligible buttons and each article's URLs. */
 ( function ( window, document ) {
 	'use strict';
 
-	function memberRows( card ) {
-		if ( Array.isArray( card._linkerFamilyRows ) ) {
-			return card._linkerFamilyRows;
-		}
-		var node = card.querySelector( '[data-linker-products]' );
-		if ( ! node ) {
-			return [];
-		}
-		try {
-			var rows = JSON.parse( node.textContent || '[]' );
-			return Array.isArray( rows ) ? rows : [];
-		} catch ( error ) {
-			return [];
-		}
-	}
+	const families = new WeakMap();
 
-	function memberById( rows, id ) {
-		for ( var i = 0; i < rows.length; i += 1 ) {
-			if ( String( rows[ i ].id ) === String( id ) ) {
-				return rows[ i ];
-			}
-		}
-		return null;
+	function busy( card, pending ) {
+		if ( pending ) card.setAttribute( 'aria-busy', 'true' );
+		else card.removeAttribute( 'aria-busy' );
+		// Keep model choices active, but prevent actions for the previous SKU.
+		card.querySelectorAll( 'a, [data-compare-product]' ).forEach( function ( action ) {
+			action.toggleAttribute( 'inert', pending );
+		} );
 	}
 
 	function setText( node, value ) {
@@ -79,6 +54,12 @@
 		setText( card.querySelector( '[data-card-sku]' ), member.sku );
 		setText( card.querySelector( '[data-card-selection]' ), member.selection );
 		setHref( card.querySelector( '[data-card-view]' ), member.url );
+		var create = card.querySelector( '.sf-card-actions .linker-create-account' );
+		if ( create && member.url ) {
+			var registration = new URL( create.href );
+			registration.searchParams.set( 'redirect_to', member.url );
+			create.href = registration.href;
+		}
 		setText( card.querySelector( '[data-card-availability]' ), member.availability );
 		var draft = card.querySelector( '[data-card-atc]' );
 		if ( draft ) {
@@ -119,9 +100,11 @@
 	}
 
 	function applySelection( card, link, rows ) {
-		var member = memberById( rows, link.getAttribute( 'data-linker-select-product' ) );
+		const member = rows.find( row => String( row.id ) === link.dataset.linkerSelectProduct );
 		if ( ! member ) {
-			return false;
+			// The detail page has its own purchase controls, even if the series API is unavailable.
+			if ( link.dataset.linkerModelUrl ) window.location.assign( link.dataset.linkerModelUrl );
+			return;
 		}
 		select( card, member );
 		card.querySelectorAll( '[data-linker-select-product]' ).forEach( function ( other ) {
@@ -147,7 +130,6 @@
 		card.querySelectorAll( '.card-product-picker, .sf-card-pills-more' ).forEach( function ( picker ) {
 			picker.open = false;
 		} );
-		return true;
 	}
 
 	document.addEventListener( 'click', function ( event ) {
@@ -155,45 +137,27 @@
 		var link = event.target.closest?.( '[data-linker-select-product]' );
 		var card = link?.closest( '[data-linker-family-card]' );
 		if ( ! card ) return;
-		var id = link.getAttribute( 'data-linker-select-product' );
-		var rows = memberRows( card );
-		if ( rows.length ) {
-			if ( ! memberById( rows, id ) ) return;
-			event.preventDefault();
-			applySelection( card, link, rows );
-			return;
-		}
-		var url = card.getAttribute( 'data-linker-family-url' );
+		const url = card.dataset.linkerFamilyUrl;
 		if ( ! url ) return;
 		event.preventDefault();
-		if ( ! card._linkerFamilyPending ) {
-			card._linkerFamilyPending = window.fetch( url, { credentials: 'same-origin' } )
-				.then( function ( response ) {
-					if ( ! response.ok ) {
-						throw new Error( 'Family rows request failed.' );
-					}
-					return response.json();
-				} )
-				.then( function ( data ) {
-					var list = Array.isArray( data ) ? data : [];
-					card._linkerFamilyRows = list;
-					card._linkerFamilyPending = null;
-					return list;
-				} )
-				.catch( function () {
-					card._linkerFamilyPending = null;
-					return [];
-				} );
+		const family = families.get( card );
+		if ( family ) {
+			if ( family.rows ) applySelection( card, link, family.rows );
+			else family.choice = link;
+			return;
 		}
-		card._linkerFamilyPending.then( function ( list ) {
-			if ( ! Array.isArray( list ) || ! memberById( list, id ) ) {
-				return;
-			}
-			var safeId = String( id ).replace( /["\\]/g, '\\$&' );
-			var current = card.querySelector( '[data-linker-select-product="' + safeId + '"]' );
-			if ( current ) {
-				applySelection( card, current, list );
-			}
-		} );
+		const current = { choice: link };
+		families.set( card, current );
+		busy( card, true );
+		window.fetch( url, { credentials: 'same-origin' } )
+			.then( response => response.ok ? response.json() : [] )
+			.catch( () => [] )
+			.then( function ( data ) {
+				const rows = Array.isArray( data ) ? data : [];
+				if ( rows.length ) current.rows = rows;
+				else families.delete( card );
+				busy( card, false );
+				if ( card.isConnected ) applySelection( card, current.choice, rows );
+			} );
 	} );
 } )( window, document );

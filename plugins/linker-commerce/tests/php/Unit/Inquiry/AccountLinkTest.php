@@ -23,6 +23,19 @@ use WP_User;
  */
 final class AccountLinkTest extends TestCase {
 
+	/** Verifying a shared address alone must not transfer any guest inquiry. */
+	public function test_only_the_receipt_can_claim_an_inquiry(): void {
+		$removed = array();
+		WP_Mock::userFunction( 'remove_action' )->once()->andReturnUsing(
+			static function ( string $hook, string $callback ) use ( &$removed ): bool {
+				$removed = array( $hook, $callback );
+				return true;
+			}
+		);
+		( new AccountLink() )->require_receipt();
+		$this->assertSame( array( 'woocommerce_customer_email_verified', 'wc_update_new_customer_past_orders' ), $removed );
+	}
+
 	/** Merely opening the signed-in account link never transfers the guest inquiry. */
 	public function test_reading_the_receipt_leaves_the_owner_unchanged(): void {
 		$saved = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the test request.
@@ -48,6 +61,42 @@ final class AccountLinkTest extends TestCase {
 			$_GET = $saved;
 		}
 	}
+	/** An old View inquiry email points directly at Woo's translated detail endpoint. */
+	public function test_detail_login_carries_only_the_inquiry_number_into_recovery(): void {
+		$saved = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the test request.
+		try {
+			$_GET = array( 'redirect_to' => 'https://other.example/form/' );
+			WP_Mock::userFunction( 'is_account_page', array( 'return' => true ) );
+			WP_Mock::userFunction(
+				'is_wc_endpoint_url',
+				array(
+					'args'   => array( 'view-order' ),
+					'return' => true,
+				)
+			);
+			WP_Mock::userFunction(
+				'get_query_var',
+				array(
+					'args'   => array( 'view-order' ),
+					'return' => '31',
+				)
+			);
+			WP_Mock::userFunction(
+				'absint',
+				array(
+					'args'   => array( '31' ),
+					'return' => 31,
+				)
+			);
+			WP_Mock::userFunction( 'add_query_arg' )->once()
+				->with( array( 'linker_quotation' => 31 ), '/my-account/lost-password/' )
+				->andReturn( '/my-account/lost-password/?linker_quotation=31' );
+			$this->assertSame( '/my-account/lost-password/?linker_quotation=31', AccountLink::continue_at( '/my-account/lost-password/' ) );
+		} finally {
+			$_GET = $saved;
+		}
+	}
+
 	/**
 	 * The browser remembers an inquiry across a native reset. A successful login
 	 * must still belong to the inquiry's current owner and consumes the target.

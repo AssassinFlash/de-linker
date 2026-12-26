@@ -1,18 +1,22 @@
 import { DefaultChatTransport, type UIMessage, type UIMessageChunk } from 'ai';
 import type { GenieConfig } from './config';
 import type { Locale } from './types';
+import type { SentInquiry } from './api/inquiry';
 import type { PageContext } from './api/turn';
+import { existingPlannerNonce } from './planningWorkspace';
 import { genieFetch } from './api/restFetch';
+import { resourceFetch } from '../protection/request';
 import { hasVisibleReply } from './visibleReply';
 
 interface Receipt {
 	tool_call_id: string;
 	order_number: string;
 	email: string;
+	url?: string;
 }
 export interface Session {
 	contacts?: Receipt[];
-	inquiries?: Receipt[];
+	inquiries?: ( Receipt & SentInquiry )[];
 	cap: string;
 	expires_at: number;
 	stream_url: string;
@@ -75,7 +79,8 @@ export async function post< T >(
 	body: object,
 	headers: Record< string, string > = {}
 ) {
-	const response = await genieFetch(
+	const response = await resourceFetch(
+		genieFetch,
 		config.restUrl + 'linker/v1/genie/' + path,
 		{
 			method: 'POST',
@@ -116,8 +121,14 @@ export async function post< T >(
 export async function session(
 	config: GenieConfig,
 	context: Context,
-	id?: number
+	id?: number,
+	cap?: string
 ) {
+	const plannerNonce =
+		context.plannerNonce ??
+		( context.page.planning_project_id
+			? await existingPlannerNonce( config )
+			: undefined );
 	const value = await post< Session >(
 		config,
 		'session-cap',
@@ -126,9 +137,12 @@ export async function session(
 			page: context.page,
 			...( id ? { conversation_id: id } : {} ),
 		},
-		context.plannerNonce
-			? { 'X-Linker-Planner-Nonce': context.plannerNonce }
-			: {}
+		{
+			...( plannerNonce
+				? { 'X-Linker-Planner-Nonce': plannerNonce }
+				: {} ),
+			...( cap ? { 'X-Linker-Chat-Cap': cap } : {} ),
+		}
 	);
 	if (
 		! value.cap ||

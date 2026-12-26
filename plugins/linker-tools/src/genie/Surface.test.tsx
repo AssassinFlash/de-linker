@@ -8,7 +8,7 @@ import {
 import { afterEach, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { Surface } from './Surface';
-import { readConfig } from './config';
+import { readConfig, readConversationConfig } from './config';
 
 function committedId( question: string ) {
 	return (
@@ -76,7 +76,115 @@ function open( message: string ) {
 afterEach( () => {
 	vi.unstubAllGlobals();
 } );
+it( 'renders attachment names without a blank bubble or file data', async () => {
+	const parts = [ 'system.csv', 'storage.xlsx' ].map( ( filename ) => ( {
+		type: 'file',
+		filename,
+		mediaType: 'text/csv',
+		url: 'data:text/csv;base64,bW9kZWwsOA==',
+	} ) );
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValueOnce(
+			Response.json( {
+				...auth,
+				messages: [
+					{ role: 'user', id: 'files', parts },
+					{
+						role: 'assistant',
+						id: 'answer',
+						parts: [ { type: 'text', text: 'List received' } ],
+					},
+				],
+			} )
+		)
+	);
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			observe() {}
+			disconnect() {}
+			unobserve() {}
+		}
+	);
+	const view = render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( '' );
+	await screen.findByText( 'List received' );
+	const question = view.container.querySelector( '.g-turn-user' );
+	for ( const part of parts ) {
+		expect( question ).toHaveTextContent( part.filename );
+		expect( question?.innerHTML ).not.toContain( part.url );
+	}
+} );
+
+it( 'does not render an empty assistant bubble from a blank streamed text part', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn().mockResolvedValueOnce(
+			Response.json( {
+				...auth,
+				messages: [
+					{
+						role: 'assistant',
+						id: 'empty-answer',
+						parts: [ { type: 'text', text: '' } ],
+					},
+				],
+			} )
+		)
+	);
+	mockResizeObserver();
+	const view = render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( '' );
+	await waitFor( () =>
+		expect(
+			view.container.querySelector( '.g-turn-ai .g-ai-card' )
+		).toBeNull()
+	);
+} );
+
+it( 'shows one button when a streamed answer repeats a follow-up', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi
+			.fn< typeof fetch >()
+			.mockResolvedValueOnce( Response.json( auth ) )
+			.mockResolvedValueOnce(
+				stream( 'search_ci_products', {
+					items: [],
+					follow_ups: [ 'Built-in backup', 'Built-in backup' ],
+				} )
+			)
+	);
+	mockResizeObserver();
+	render(
+		<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+	);
+	open( 'Which batteries work with my inverter?' );
+	await waitFor( () =>
+		expect(
+			screen.getAllByRole( 'button', { name: 'Built-in backup' } )
+		).toHaveLength( 1 )
+	);
+} );
+
 it.each( [
+	{
+		truncated: false,
+		unmatched: [],
+		required: [ 'H2-10K-T3' ],
+		allow: false,
+	},
+	{
+		truncated: false,
+		unmatched: [ 'H2-10K-T3', 'unknown' ],
+		required: [ 'H2-10K-T3' ],
+		allow: false,
+	},
 	{ truncated: true, unmatched: [], allow: false },
 	{ truncated: undefined, unmatched: [], allow: false },
 	{ truncated: false, unmatched: [ 'unknown' ], allow: false },
@@ -93,6 +201,7 @@ it.each( [
 					summary: 'Check four units',
 					truncated: sample.truncated,
 					unmatched: sample.unmatched,
+					quantity_required: sample.required,
 				} )
 			)
 	);
@@ -111,7 +220,127 @@ it.each( [
 	expect( await screen.findByText( 'SAJ-50' ) ).toBeVisible();
 	const action = screen.queryByRole( 'button', { name: /Add all matches/ } );
 	expect( !! action ).toBe( sample.allow );
+	expect( !! screen.queryByRole( 'button', { name: 'Save list' } ) ).toBe(
+		sample.allow
+	);
+	expect(
+		screen.queryByText( 'H2-10K-T3' )?.parentElement?.textContent
+	).toBe( sample.required ? 'H2-10K-T3× ?' : undefined );
+	expect( screen.queryByText( /No match/ )?.textContent ).toBe(
+		sample.unmatched.some( ( name ) => name === 'unknown' )
+			? 'No match · unknown'
+			: undefined
+	);
 } );
+it.each( [ true, false, undefined ] )(
+	'uses storefront supply labels and safe draft actions for in_stock=%s',
+	async ( flag ) => {
+		const host = document.createElement( 'div' );
+		host.dataset.projectSupply = 'Projektlieferung — Lieferzeit im Angebot';
+		host.dataset.supplyRequest = 'Verfügbarkeit auf Projektanfrage';
+		vi.stubGlobal(
+			'fetch',
+			vi
+				.fn< typeof fetch >()
+				.mockResolvedValueOnce( Response.json( auth ) )
+				.mockResolvedValueOnce(
+					stream( 'search_ci_products', {
+						items: [ { ...item, in_stock: flag } ],
+					} )
+				)
+		);
+		mockResizeObserver();
+		render( <Surface config={ readConversationConfig( host ) } /> );
+		open( 'saj' );
+		await screen.findByText( 'CHS2-50K' );
+		expect(
+			screen.getByText(
+				flag ? host.dataset.projectSupply : host.dataset.supplyRequest
+			)
+		).toBeVisible();
+		expect( screen.queryByText( /in stock|out of stock/i ) ).toBeNull();
+		expect(
+			screen.getByRole( 'button', { name: 'Save list' } )
+		).toBeEnabled();
+		const add = screen.queryByRole( 'button', { name: /Solution draft/ } );
+		expect( add !== null ).toBe( flag === true );
+		expect( add?.hasAttribute( 'disabled' ) ).not.toBe( true );
+	}
+);
+async function threeUnitOffer( held: number, confirmed: number ) {
+	const offer = {
+		...item,
+		in_stock: true,
+		draft_action_payload: { product_id: 42, quantity: 3 },
+	};
+	const request = vi
+		.fn< typeof fetch >()
+		.mockResolvedValueOnce(
+			Response.json( {
+				...auth,
+				draft: [ { product_id: 42, quantity: held } ],
+			} )
+		)
+		.mockResolvedValueOnce(
+			stream( 'search_ci_products', { items: [ offer ] } )
+		)
+		.mockResolvedValueOnce(
+			new Response( '{}', { headers: { Nonce: 'wc-add' } } )
+		)
+		.mockResolvedValueOnce(
+			Response.json( { items: [ { id: 42, quantity: confirmed } ] } )
+		);
+	vi.stubGlobal( 'fetch', request );
+	mockResizeObserver();
+	render(
+		<Surface
+			config={ readConversationConfig( document.createElement( 'div' ) ) }
+		/>
+	);
+	open( 'Three units' );
+	const add = await screen.findByRole( 'button', {
+		name: /Solution draft/,
+	} );
+	return { add, request };
+}
+
+it.each( [ 3, 4 ] )(
+	'keeps an offer satisfied when the draft holds %i units',
+	async ( held ) => {
+		const { add, request } = await threeUnitOffer( held, held );
+		expect( add ).toBeDisabled();
+		expect( add ).toHaveTextContent( '× ' + held );
+		expect( request ).toHaveBeenCalledTimes( 2 );
+	}
+);
+
+it( 'requests the verified offer and waits for the full quantity', async () => {
+	const { add, request } = await threeUnitOffer( 1, 3 );
+	await waitFor( () => expect( add ).toBeEnabled() );
+	expect( add ).toHaveTextContent( '1 → 3' );
+	fireEvent.click( add );
+	await waitFor( () => expect( add ).toHaveTextContent( '× 3' ) );
+	expect( add ).toBeDisabled();
+	const body = JSON.parse( String( request.mock.calls[ 3 ][ 1 ]?.body ) );
+	expect( body ).toMatchObject( {
+		product_id: 42,
+		tool_call_id: 'action-1',
+	} );
+	expect( body ).not.toHaveProperty( 'quantity' );
+} );
+
+it( 'keeps the offer actionable after an incomplete receipt', async () => {
+	const { add } = await threeUnitOffer( 1, 1 );
+	await waitFor( () => expect( add ).toBeEnabled() );
+	fireEvent.click( add );
+	expect(
+		await screen.findByText(
+			'Check your solution draft before trying again.'
+		)
+	).toBeVisible();
+	expect( add ).toBeEnabled();
+} );
+
 it( 'accepts the cold question, keeps first-turn tools on disconnect, and retries the follow-up in place', async () => {
 	const fetcher = vi
 		.fn< typeof fetch >()
@@ -199,6 +428,7 @@ it( 'restores the submitted handoff on its own tool call instead of asking again
 				{
 					tool_call_id: 'contact-1',
 					order_number: 'L-241',
+					url: '/my-account/view-order/241/',
 					email: 'buyer@example.test',
 				},
 			],
@@ -240,9 +470,65 @@ it( 'restores the submitted handoff on its own tool call instead of asking again
 	expect( await screen.findByText( /L-241/ ) ).toHaveTextContent(
 		'buyer@example.test'
 	);
+	expect(
+		screen.getByRole( 'link', { name: 'View your inquiry' } )
+	).toHaveAttribute( 'href', '/my-account/view-order/241/' );
 	expect( screen.queryByRole( 'checkbox' ) ).toBeNull();
 	expect( fetcher ).toHaveBeenCalledTimes( 1 );
 } );
+
+it.each( [ 0, 37 ] )(
+	'saves a verified list without changing the draft for solution %i',
+	async ( id ) => {
+		const url =
+			'/my-account/saved-solutions/' +
+			( id ? '#linker-solution-' + id : '' );
+		const request = vi
+			.fn< typeof fetch >()
+			.mockResolvedValueOnce( Response.json( auth ) )
+			.mockResolvedValueOnce(
+				stream( 'match_bom_or_nameplate', {
+					items: [ { ...item, quantity: 4 } ],
+					summary: 'Four units',
+					truncated: false,
+					unmatched: [],
+				} )
+			)
+			.mockResolvedValueOnce(
+				new Response( '{}', { headers: { Nonce: 'wc-save' } } )
+			)
+			.mockResolvedValueOnce(
+				Response.json( { id, url }, { status: id ? 201 : 202 } )
+			);
+		vi.stubGlobal( 'fetch', request );
+		mockResizeObserver();
+		render(
+			<Surface config={ readConfig( document.createElement( 'div' ) ) } />
+		);
+		open( 'Parts' );
+		fireEvent.click(
+			await screen.findByRole( 'button', { name: 'Save list' } )
+		);
+		expect(
+			await screen.findByRole( 'link', {
+				name: id ? 'Open saved list' : 'Sign in to keep this list',
+			} )
+		).toHaveAttribute( 'href', url );
+		const [ route, init ] = request.mock.calls[ 3 ];
+		expect( route ).toBe( '/wp-json/linker/v1/genie/solution' );
+		expect( JSON.parse( String( init?.body ) ) ).toEqual( {
+			conversation_id: 3,
+			tool_call_id: 'action-1',
+			lang: 'en',
+		} );
+		const headers = new Headers( init?.headers );
+		expect( headers.get( 'Nonce' ) ).toBe( 'wc-save' );
+		expect( headers.get( 'X-Linker-Operation' ) ).toBeTruthy();
+		expect(
+			screen.getByRole( 'button', { name: /Add all matches/ } )
+		).toBeEnabled();
+	}
+);
 
 async function submitHandoff( response: Response ) {
 	const track = vi.fn();
@@ -310,11 +596,19 @@ function conflict( code: string ) {
 
 it( 'reports a lead only for a confirmed handoff', async () => {
 	const { track } = await submitHandoff(
-		Response.json( { ok: true, status: 'received', order_number: 'L-987' } )
+		Response.json( {
+			ok: true,
+			status: 'received',
+			order_number: 'L-987',
+			url: '/my-account/view-order/987/',
+		} )
 	);
 	expect(
 		await screen.findByText( /Inquiry received #L-987/ )
 	).toHaveTextContent( 'updated@example.test' );
+	expect(
+		screen.getByRole( 'link', { name: 'View your inquiry' } )
+	).toHaveAttribute( 'href', '/my-account/view-order/987/' );
 	expect( track ).toHaveBeenCalledWith( 'generate_lead', {
 		lead_surface: 'genie_contact',
 	} );
@@ -502,4 +796,9 @@ it( 'restores a committed reply when the stream lost its finish, without a secon
 		JSON.parse( String( fetcher.mock.calls[ 2 ][ 1 ]?.body ) )
 			.conversation_id
 	).toBe( 3 );
+	expect(
+		new Headers( fetcher.mock.calls[ 2 ][ 1 ]?.headers ).get(
+			'X-Linker-Chat-Cap'
+		)
+	).toBe( 'signed' );
 } );

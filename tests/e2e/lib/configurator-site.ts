@@ -12,13 +12,11 @@ import { instance } from './instance';
 export type SiteLanguage = 'en' | 'de';
 const entry = {
 	en: {
-		home: '/',
 		configurator: '/solution-configurator/',
 		plan: 'Use a roof plan or measurements',
 		deleteProject: 'Delete project',
 	},
 	de: {
-		home: '/de/',
 		configurator: '/de/loesungskonfigurator/',
 		plan: 'Dachplan oder Aufmaß verwenden',
 		deleteProject: 'Projekt löschen',
@@ -27,10 +25,9 @@ const entry = {
 
 export async function roofEntry(page: Page, lang: SiteLanguage) {
 	const text = entry[lang];
-	await page.goto(instance().url + text.home, {
+	await page.goto(instance().url + text.configurator + '?step=roof', {
 		waitUntil: 'domcontentloaded',
 	});
-	await page.locator('a.showcase-roof').click();
 	const workspace = page.locator('[data-linker-planner]');
 	return workspace
 		.locator('form')

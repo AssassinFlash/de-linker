@@ -1,7 +1,13 @@
 /**
  * WordPress dependencies
  */
-import { createPortal, useEffect, useRef, useState } from '@wordpress/element';
+import {
+	createPortal,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 
 /**
@@ -44,6 +50,87 @@ function updateChrome( counts: Counts ) {
 	bar?.querySelector( 'a' )?.setAttribute( 'aria-label', label );
 }
 
+function updateHistory( account: Account ) {
+	const { id } = account;
+	const row = document.getElementById( `linker-account-row-${ id }` );
+	if ( ! row ) {
+		return;
+	}
+	const company = row.querySelector( 'strong [data-linker-account]' );
+	if ( company ) {
+		company.textContent = account.company;
+	}
+	const label = row.querySelector( '.linker-account-status-label' );
+	const value = row.querySelector( '.linker-account-reason-value' );
+	if ( label ) {
+		label.textContent = account.statusLabel;
+		// The status pill recolors with the live decision (#353).
+		label.className = `linker-account-status-label linker-status linker-status-${ account.status }`;
+	}
+	if ( value ) {
+		value.textContent = account.reason;
+	}
+	const filter = document.getElementById( 'linker-accounts-history' )?.dataset
+		.status;
+	row.hidden = Boolean(
+		filter && filter !== 'all' && filter !== account.status
+	);
+}
+
+// The same customer can appear in the drawer, the focused card and the queue.
+// Remember which requests supplied their data independently of the list totals.
+function useAccounts( api: AccountsApi ) {
+	const [ accounts, setAccounts ] = useState<
+		ReadonlyMap< number, Account >
+	>( new Map() );
+	const sequence = useRef( 0 );
+	const latest = useRef( new Map< number, number >() );
+	const totals = useRef( 0 );
+
+	const receive = useCallback(
+		( items: Account[], counts: Counts, order: number ) => {
+			const updates = items.filter(
+				( item ) => order > ( latest.current.get( item.id ) ?? 0 )
+			);
+			for ( const item of updates ) {
+				latest.current.set( item.id, order );
+				updateHistory( item );
+			}
+			if ( updates.length ) {
+				setAccounts( ( current ) => {
+					const next = new Map( current );
+					for ( const item of updates ) {
+						next.set( item.id, item );
+					}
+					return next;
+				} );
+			}
+			if ( order > totals.current ) {
+				totals.current = order;
+				updateChrome( counts );
+			}
+		},
+		[]
+	);
+
+	const load = useCallback(
+		async ( id: number, status: 'pending' | 'restricted' ) => {
+			const order = ++sequence.current;
+			const result = await api.list( id, status );
+			receive( result.accounts, result.counts, order );
+			return result.accounts.map( ( item ) => item.id );
+		},
+		[ api, receive ]
+	);
+
+	async function save( id: number, status: Decision, reason: string ) {
+		const result = await api.decide( id, status, reason );
+		// Reads started before this confirmation may still contain the old decision.
+		receive( [ result.account ], result.counts, ++sequence.current );
+	}
+	return { accounts, load, save };
+}
+
 export function AccountsApp( {
 	api,
 	focusId,
@@ -51,7 +138,7 @@ export function AccountsApp( {
 	api: AccountsApi;
 	focusId: number;
 } ) {
-	const [ changes, setChanges ] = useState< Record< number, Account > >( {} );
+	const { accounts, load, save } = useAccounts( api );
 	const [ open, setOpen ] = useState( false );
 	const [ drawerFocus, setDrawerFocus ] = useState( 0 );
 	const dialog = useRef< HTMLDialogElement >( null );
@@ -96,39 +183,16 @@ export function AccountsApp( {
 			dialog.current.close();
 		}
 	}, [ open ] );
-	async function save( id: number, status: Decision, reason: string ) {
-		const result = await api.decide( id, status, reason );
-		setChanges( ( current ) => ( { ...current, [ id ]: result.account } ) );
-		updateChrome( result.counts );
-		const row = document.getElementById( `linker-account-row-${ id }` );
-		const label = row?.querySelector( '.linker-account-status-label' );
-		const value = row?.querySelector( '.linker-account-reason-value' );
-		if ( label ) {
-			label.textContent = result.account.statusLabel;
-			// The status pill recolors with the live decision (#353).
-			label.className = `linker-account-status-label linker-status linker-status-${ result.account.status }`;
-		}
-		if ( value ) {
-			value.textContent = result.account.reason;
-		}
-		const filter = document.getElementById( 'linker-accounts-history' )
-			?.dataset.status;
-		if ( row ) {
-			row.hidden = Boolean(
-				filter && filter !== 'all' && filter !== status
-			);
-		}
-	}
 	const view = (
 		id: number,
 		status: 'pending' | 'restricted' = 'pending'
 	) => (
 		<AccountsView
-			api={ api }
+			key={ id }
+			accounts={ accounts }
+			onLoad={ load }
 			focusId={ id }
 			status={ status }
-			changes={ changes }
-			onCounts={ updateChrome }
 			onSave={ save }
 		/>
 	);

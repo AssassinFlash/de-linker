@@ -50,6 +50,7 @@ final class SavedSolutionsTest extends TestCase {
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ) => json_encode( $value ) ) );
 		WP_Mock::userFunction( 'wp_slash', array( 'return' => static fn ( $value ) => $value ) );
 		WP_Mock::userFunction( 'is_wp_error', array( 'return' => false ) );
+		WP_Mock::userFunction( 'do_action', array( 'return' => null ) );
 		WP_Mock::userFunction(
 			'update_post_meta',
 			array(
@@ -64,6 +65,7 @@ final class SavedSolutionsTest extends TestCase {
 			(object) array(
 				'ID'          => 45,
 				'post_type'   => SavedSolutions::POST_TYPE,
+				'post_status' => 'private',
 				'post_author' => '5',
 			)
 		);
@@ -98,6 +100,7 @@ final class SavedSolutionsTest extends TestCase {
 			)
 		);
 		$saved = $this->store();
+		WP_Mock::expectAction( 'linker_commerce_saved_solution_persisted', 45, 5 );
 
 		$this->assertSame(
 			45,
@@ -241,10 +244,33 @@ final class SavedSolutionsTest extends TestCase {
 		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( $value ) => $value ) );
 		WP_Mock::userFunction( 'wp_verify_nonce', array( 'return' => 1 ) );
 		WP_Mock::userFunction( 'get_current_user_id', array( 'return' => 6 ) );
-		WP_Mock::userFunction( 'wp_safe_redirect', array( 'times' => 0 ) );
+		WP_Mock::passthruFunction( '__' );
+		WP_Mock::userFunction(
+			'wc_add_notice',
+			array(
+				'times' => 1,
+				'args'  => array( 'This saved solution is not available.', 'error' ),
+			)
+		);
+		WP_Mock::userFunction( 'wc_get_account_endpoint_url', array( 'return' => '/saved-solutions/' ) );
+		WP_Mock::userFunction(
+			'wp_safe_redirect',
+			array(
+				'args'   => array( '/saved-solutions/' ),
+				'return' => static function (): void {
+					throw new \RuntimeException( 'redirect' );
+				},
+			)
+		);
 
-		$this->store()->add_to_draft();
-		$_POST = array();
+		try {
+			$this->store()->add_to_draft();
+			$this->fail( 'An unavailable solution must return to the account.' );
+		} catch ( \RuntimeException $redirect ) {
+			$this->assertSame( 'redirect', $redirect->getMessage() );
+		} finally {
+			$_POST = array();
+		}
 		$this->assertConditionsMet();
 	}
 
@@ -335,6 +361,7 @@ final class SavedSolutionsTest extends TestCase {
 				'return' => 45,
 			)
 		);
+		WP_Mock::expectAction( 'linker_commerce_saved_solution_persisted', 45, 5 );
 
 		$this->store()->claim();
 

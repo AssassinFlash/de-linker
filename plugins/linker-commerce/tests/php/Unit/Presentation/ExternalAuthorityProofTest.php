@@ -121,6 +121,16 @@ final class ExternalAuthorityProofTest extends TestCase {
 		self::assertStringContainsString( '</section><section class="closing closing-c">', $filtered );
 		self::assertStringContainsString( 'Amtsgericht Stendal · HRB 33824', $filtered );
 		self::assertSame( 4, substr_count( $filtered, 'class="lk-ab-dir-card"' ) );
+		self::assertSame( 1, substr_count( $filtered, 'class="lk-ab-press-card"' ) );
+		self::assertStringContainsString( 'Trade Press', $filtered );
+		self::assertStringContainsString( 'EnergyTech · EndeavorB2B', $filtered );
+		self::assertStringContainsString( '<time datetime="2026-12-15">Dec 15, 2026</time>', $filtered );
+		self::assertStringContainsString( '<h3 class="lk-ab-press-title">' . ExternalAuthorityProof::ENERGYTECH_PUBLICATION_TITLE . '</h3>', $filtered );
+		self::assertStringContainsString(
+			'<a class="lk-ab-press-link" href="' . ExternalAuthorityProof::ENERGYTECH_PUBLICATION_URL . '" target="_blank" rel="noopener noreferrer">Read on EnergyTech <span aria-hidden="true">↗</span></a>',
+			$filtered
+		);
+		self::assertStringNotContainsString( 'nofollow', $filtered );
 		$directories = array(
 			ContactChannels::DIRECTORY_EUROPAGES          => 'Europages',
 			ContactChannels::DIRECTORY_WLW                => 'WLW — Wer liefert was',
@@ -132,6 +142,31 @@ final class ExternalAuthorityProofTest extends TestCase {
 			self::assertStringContainsString( $label, $filtered );
 		}
 		self::assertSame( $filtered, ExternalAuthorityProof::append_page_sections( $filtered ) );
+
+		$queried      = new WP_Post(
+			(object) array(
+				'ID'          => 11,
+				'post_type'   => 'page',
+				'post_name'   => 'ueber-uns',
+				'post_parent' => 0,
+			)
+		);
+		$loop         = $queried;
+		$german_about = ExternalAuthorityProof::append_page_sections( $content );
+		self::assertSame( 1, substr_count( $german_about, 'id="lk-ab-trust-stage"' ) );
+		self::assertSame( 4, substr_count( $german_about, 'class="lk-ab-dir-card"' ) );
+		self::assertSame( 1, substr_count( $german_about, 'class="lk-ab-press-card"' ) );
+		self::assertStringContainsString( 'REGISTERDATEN, INDUSTRIEPROFILE & FACHPRESSE', $german_about );
+		self::assertStringContainsString( 'Fachpresse', $german_about );
+		self::assertStringContainsString( 'EnergyTech · EndeavorB2B', $german_about );
+		self::assertStringContainsString( '<time datetime="2026-12-15">15.12.2026</time>', $german_about );
+		self::assertStringContainsString( '<h3 class="lk-ab-press-title">' . ExternalAuthorityProof::ENERGYTECH_PUBLICATION_TITLE . '</h3>', $german_about );
+		self::assertStringContainsString(
+			'<a class="lk-ab-press-link" href="' . ExternalAuthorityProof::ENERGYTECH_PUBLICATION_URL . '" target="_blank" rel="noopener noreferrer">Bei EnergyTech lesen <span aria-hidden="true">↗</span></a>',
+			$german_about
+		);
+		self::assertStringNotContainsString( 'nofollow', $german_about );
+		self::assertSame( $german_about, ExternalAuthorityProof::append_page_sections( $german_about ) );
 
 		$loop = new WP_Post( (object) array( 'ID' => 999 ) );
 		self::assertSame( $content, ExternalAuthorityProof::append_page_sections( $content ) );
@@ -191,5 +226,63 @@ final class ExternalAuthorityProofTest extends TestCase {
 		self::assertSame( 'Dataset', $items[2]['@type'] );
 		self::assertSame( ExternalAuthorityProof::ZENODO_DATASET_DOI_URL, $items[2]['identifier'] );
 		self::assertSame( 'Organization', $items[2]['creator']['@type'] );
+	}
+
+	/** Google Dataset descriptions must accompany the same work on both public profiles. */
+	public function test_dataset_descriptions_on_the_homepage_and_expert_profile(): void {
+		$organization = array_column( ExternalAuthorityProof::organization_subject_of(), null, 'identifier' );
+		$expert       = array_column( ExternalAuthorityProof::expert_has_part( 'https://de-linker.com/about/chester-john/#person' ), null, 'identifier' );
+		$topics       = array(
+			ExternalAuthorityProof::MENDELEY_DATASET_DOI_URL => 'inverter',
+			ExternalAuthorityProof::ZENODO_DATASET_DOI_URL => 'Denmark',
+		);
+
+		foreach ( $topics as $doi => $topic ) {
+			$organization_dataset = $organization[ $doi ];
+			$expert_dataset       = $expert[ $doi ];
+			self::assertArrayHasKey( 'description', $organization_dataset );
+			self::assertGreaterThanOrEqual( 50, mb_strlen( trim( $organization_dataset['description'] ) ) );
+			self::assertLessThanOrEqual( 5000, mb_strlen( $organization_dataset['description'] ) );
+			self::assertStringContainsStringIgnoringCase( $topic, $organization_dataset['description'] );
+			self::assertSame( $organization_dataset['description'], $expert_dataset['description'] );
+		}
+	}
+
+	/** Real HTML escaping and stylesheet emission cover the About trade press card in both languages. */
+	public function test_about_trust_stage_escapes_html_entities_and_emits_press_card_styles(): void {
+		WP_Mock::userFunction( 'esc_html' )->andReturnUsing(
+			static fn( string $text ): string => htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' )
+		);
+		WP_Mock::userFunction( 'esc_attr' )->andReturnUsing(
+			static fn( string $text ): string => htmlspecialchars( $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' )
+		);
+		WP_Mock::userFunction( 'esc_url' )->andReturnUsing(
+			static fn( string $url ): string => htmlspecialchars( $url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8' )
+		);
+
+		$en = ExternalAuthorityProof::about_trust_stage( 'en' );
+		$de = ExternalAuthorityProof::about_trust_stage( 'de' );
+
+		self::assertStringContainsString( 'CORPORATE REGISTRY, INDUSTRY PROFILES &amp; TRADE PRESS', $en );
+		self::assertStringContainsString( 'REGISTERDATEN, INDUSTRIEPROFILE &amp; FACHPRESSE', $de );
+		self::assertStringContainsString( 'AC-coupled vs. hybrid BESS architecture', $en );
+		self::assertStringContainsString( 'AC-gekoppelter vs. hybrider BESS-Architektur', $de );
+		self::assertStringNotContainsString( 'nofollow', $en );
+		self::assertStringNotContainsString( 'nofollow', $de );
+
+		$queried = new WP_Post(
+			(object) array(
+				'ID'        => 10,
+				'post_type' => 'page',
+				'post_name' => 'about',
+			)
+		);
+		WP_Mock::userFunction( 'is_front_page' )->andReturn( false );
+		WP_Mock::userFunction( 'get_queried_object' )->andReturn( $queried );
+		ob_start();
+		ExternalAuthorityProof::print_styles();
+		$styles = (string) ob_get_clean();
+		self::assertStringContainsString( '.lk-ab-press-card{', $styles );
+		self::assertStringContainsString( '.lk-ab-press-link{', $styles );
 	}
 }

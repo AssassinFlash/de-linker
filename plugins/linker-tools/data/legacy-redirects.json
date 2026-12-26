@@ -399,7 +399,9 @@
 		"/linker-berater/": "/genie/",
 		"/product-category/uncategorized/": "/products/",
 		"/shop/": "/shop/",
-		"/solution-configurator/": "/solution-configurator/"
+		"/solution-configurator/": "/solution-configurator/",
+		"/dienstleistungen/": "/kundendienst/",
+		"/de/dienstleistungen/": "/de/kundendienst/"
 	},
 	"checkout": {
 		"slugs": [ "checkout", "kasse" ],

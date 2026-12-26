@@ -1064,6 +1064,18 @@ msgstr ""
 msgid "Discuss a project"
 msgstr ""
 
+#: includes/Account/InquiryList.php:173
+msgid "Follow-up requests"
+msgstr ""
+
+#: includes/Account/InquiryList.php:177
+msgid "Repeat inquiry"
+msgstr ""
+
+#: includes/Account/InquiryList.php:271
+msgid "Request support after delivery"
+msgstr ""
+
 #: includes/Contact/Form.php:274
 msgid "Support after delivery"
 msgstr ""
@@ -1159,6 +1171,18 @@ msgstr ""
 msgid ""
 "Your entries could not be carried over to the other language version. They "
 "are still on this page."
+msgstr ""
+
+#: includes/Contact/ReplyContacts.php:38
+msgid "Where should we reply?"
+msgstr ""
+
+#: includes/Contact/ReplyContacts.php:40
+msgid "This inquiry"
+msgstr ""
+
+#: includes/Contact/ReplyContacts.php:42
+msgid "You can also enter a different name and email address below."
 msgstr ""
 
 #: includes/Contact/SelectionView.php:46 includes/Contact/SelectionView.php:51
@@ -2429,7 +2453,9 @@ msgstr ""
 
 #: includes/Inquiry/Form.php:349
 msgid ""
-"Tell us what you need. The products in your solution draft will be included."
+"Your inquiry includes the products in your draft. To check your inquiry, "
+"we may review saved messages and information extracted from files in your "
+"current Genie chat. We do not attach the original files."
 msgstr ""
 
 #: includes/Inquiry/Form.php:350
@@ -2480,7 +2506,11 @@ msgstr ""
 #: includes/Presentation/ProductShortcodes.php:2427
 #: includes/Vocabulary/Labels.php:112 includes/Vocabulary/Labels.php:187
 #: includes/Vocabulary/Labels.php:211 includes/Vocabulary/Terms.php:31
-#: templates/emails/linker-genie-handoff.php:56
+#: includes/Genie/ProjectBrief.php:31 templates/emails/linker-genie-handoff.php:34
+msgid "Discussed with Genie"
+msgstr ""
+
+#: includes/Genie/ProjectBrief.php:34 templates/emails/linker-genie-handoff.php:56
 msgid "Solution draft"
 msgstr ""
 
@@ -2904,7 +2934,7 @@ msgid "Find an inquiry"
 msgstr ""
 
 #: includes/Presentation/AccountTemplates.php:491
-msgid "Inquiry number"
+msgid "Inquiry or quotation number"
 msgstr ""
 
 #: includes/Presentation/AccountTemplates.php:492
@@ -3792,6 +3822,11 @@ msgid ""
 "planning templates for installers and EPCs."
 msgstr ""
 
+#: includes/Presentation/LoginGate.php:61
+#: includes/Presentation/LoginGate.php:81
+msgid "Edit company details"
+msgstr ""
+
 #: includes/Presentation/LoginGate.php:49
 #: includes/Presentation/LoginGate.php:51
 #: includes/Presentation/LoginGate.php:72
@@ -4317,6 +4352,7 @@ msgstr ""
 
 #: includes/Presentation/ProductShortcodes.php:2415
 #: templates/myaccount/auth/form-lost-password.php:37
+#: includes/Contact/ReplyContacts.php:41
 #: templates/myaccount/auth/lost-password-confirmation.php:29
 msgid "My account"
 msgstr ""
@@ -7495,4 +7531,61 @@ msgstr ""
 msgid ""
 "Reply to %s to confirm or adjust this Quotation. We agree on billing and "
 "delivery with you personally."
+msgstr ""
+
+#: includes/Inquiry/AccountLink.php:61
+msgid ""
+"To add an inquiry, sign in with the email address you used and open the link "
+"in your inquiry confirmation. If you no longer have the link, contact us "
+"with your inquiry number."
+msgstr ""
+
+#. translators: %s: earlier inquiry number.
+#: includes/Contact/InquiryReference.php:74
+#, php-format
+msgid "Regarding inquiry #%s"
+msgstr ""
+
+#. translators: %s: original inquiry number.
+#: includes/Account/RepeatInquiry.php:61
+#, php-format
+msgid "Products from inquiry #%s are in your draft. We kept your existing quantities. Review the draft before sending."
+msgstr ""
+
+#: includes/Account/RepeatInquiry.php:104
+msgid "We could not restore all the products. Your draft is unchanged. Check the original inquiry or contact us."
+msgstr ""
+
+#: includes/Quotation/Issuer.php:252
+msgid "Quotation issue could not be confirmed. Reload the inquiry before trying again."
+msgstr ""
+
+#: templates/quotation/quotation.php:129
+msgid "Discount"
+msgstr ""
+
+#: templates/quotation/quotation.php:136
+msgid "Before discount"
+msgstr ""
+
+#: includes/Inquiry/Statuses.php:116
+msgid "Quotation expired"
+msgstr ""
+
+#: includes/Quotation/Validity.php:93
+msgid "Check the PDF for the validity period."
+msgstr ""
+
+#. translators: %s: last valid date printed on the quotation.
+#: includes/Quotation/Validity.php:97
+#, php-format
+msgid "Quotation expired · Valid until %s"
+msgstr ""
+
+#. translators: 1: quotation number, 2: inquiry number.
+#: templates/emails/linker-quotation-issued.php:41
+#, php-format
+msgid ""
+"Your quotation %1$s for inquiry %2$s is ready. Check the PDF for the "
+"validity period."
 msgstr ""

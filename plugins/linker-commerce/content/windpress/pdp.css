@@ -1607,26 +1607,25 @@ table.pdp-stat-wrap, #tv-storefront-pdp table.pdp-stat-wrap tbody { display: blo
 	text-underline-offset: 4px;
 }
 
-#tv-storefront-pdp .pdp-related .price {
+#tv-storefront-pdp .pdp-related .price,
+#tv-storefront-pdp .pdp-related .linker-price-entries {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 6px 12px;
+	gap: 8px 12px;
+}
+#tv-storefront-pdp .pdp-related .price {
 	margin-top: auto;
 	color: var(--pdp-ink);
 	font-size: 14px;
 	font-weight: 500;
 }
 
-#tv-storefront-pdp .pdp-related .linker-price-entries {
-	display: inline-flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px 12px;
-}
 #tv-storefront-pdp .pdp-related .linker-price-entries a {
+	display: inline-flex;
+	align-items: center;
 	margin: 0;
-	min-height: 24px;
+	min-height: 44px;
 	color: var(--pdp-teal-dark);
 }
 #tv-storefront-pdp .pdp-related .linker-create-account { text-decoration: underline; }
@@ -2177,10 +2176,11 @@ table.pdp-stat-wrap, #tv-storefront-pdp table.pdp-stat-wrap tbody { display: blo
 		overflow-wrap: anywhere;
 	}
 
+	body[data-lk-inquiry-covered]:has(#tv-storefront-pdp) .linker-genie:has(> .linker-genie-open[aria-expanded="false"]) {
+		visibility: hidden;
+		pointer-events: none;
+	}
 
-
-
-	/* The phone action bar: the floating glass pill. */
 	#tv-storefront-pdp .pdp-mobile-action {
 		position: fixed;
 		z-index: 60;
@@ -2204,7 +2204,6 @@ table.pdp-stat-wrap, #tv-storefront-pdp table.pdp-stat-wrap tbody { display: blo
 
 	#tv-storefront-pdp .pdp-mobile-action :is(.lk-quote-pill, .lk-wa-pill) {
 		flex: 1 1 0;
-		min-width: 0;
 		width: auto;
 		min-height: 44px;
 		margin: 0;

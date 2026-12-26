@@ -28,7 +28,11 @@ endif;
 	<tbody>
 		<?php foreach ( $documents as $linker_document ) : ?>
 			<tr>
-				<th scope="row" data-title="<?php esc_attr_e( 'Document', 'linker-commerce' ); ?>"><?php echo esc_html( $linker_document['title'] ); ?></th>
+				<th scope="row" data-title="<?php esc_attr_e( 'Document', 'linker-commerce' ); ?>"><?php echo esc_html( $linker_document['title'] ); ?>
+					<?php if ( ! empty( $linker_document['validity'] ) ) : ?>
+						<br><?php echo esc_html( $linker_document['validity'] ); ?>
+					<?php endif; ?>
+				</th>
 				<td data-title="<?php esc_attr_e( 'Date', 'linker-commerce' ); ?>"><?php echo esc_html( wp_date( Linker\Commerce\Vocabulary\LocaleFormat::date_format(), $linker_document['date'] ) ); ?></td>
 				<td><a class="woocommerce-button button" href="<?php echo esc_url( $linker_document['url'] ); ?>"><?php esc_html_e( 'Download (PDF)', 'linker-commerce' ); ?></a></td>
 			</tr>

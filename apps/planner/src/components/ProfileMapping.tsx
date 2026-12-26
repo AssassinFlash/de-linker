@@ -43,6 +43,17 @@ export function emptyMapping(timezone: string | null): MappingFields {
 		decimal: "",
 	};
 }
+export function clearColumnSelection(fields: MappingFields): MappingFields {
+	return {
+		...fields,
+		timestamp: "",
+		value: "",
+		end: "",
+		fold: "",
+		endFold: "",
+	};
+}
+
 export function mappedProfile(
 	fields: MappingFields,
 	delimiter: string,

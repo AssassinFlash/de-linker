@@ -1,4 +1,8 @@
-import { makeAssistantToolUI, MessagePrimitive } from '@assistant-ui/react';
+import {
+	makeAssistantToolUI,
+	MessagePrimitive,
+	type TextMessagePartProps,
+} from '@assistant-ui/react';
 import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown';
 import {
 	createContext,
@@ -9,24 +13,25 @@ import {
 	type CSSProperties,
 } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
-import {
-	ProductHeading,
-	type ProductIdentity,
-} from './components/ProductHeading';
+import { ProductCard, type Product } from './components/ProductCard';
 import { SiteLink as Link } from './components/SiteLink';
+import { InquiryLink, InquirySent } from './components/InquiryReceipt';
 import { InquiryCard } from './components/InquiryCard';
+import { SelectionButtons } from './components/SelectionButtons';
+import type { SelectionHandlers } from './useSelectionActions';
+import { PartsList, type PartsResult } from './components/PartsList';
 import { useTransferWidget } from './shared/useTransferWidget';
 import type { GenieConfig } from './config';
 import { ExistingHandoff, post, siteLink, type Session } from './transport';
 
-interface Actions {
+interface Actions extends SelectionHandlers {
+	submitted: () => void;
 	config: GenieConfig;
 	auth: Session;
 	draft: Session[ 'draft' ];
 	current: () => Promise< Session >;
 	busy: boolean;
 	ask: ( value: string ) => void;
-	add: ( call: string, productId?: number ) => Promise< void >;
 }
 export const CardContext = createContext< Actions | null >( null );
 function useActions() {
@@ -41,7 +46,10 @@ const markdown = {
 	a: Link,
 	img: () => null,
 };
-function Text() {
+function Text( { text }: TextMessagePartProps ) {
+	if ( ! text.trim() ) {
+		return null;
+	}
 	return (
 		<MarkdownTextPrimitive
 			skipHtml
@@ -73,18 +81,24 @@ export function Question() {
 			<MessagePrimitive.Parts
 				components={ {
 					Text: ( { text } ) => <span>{ text }</span>,
-					File: ( { filename } ) => <small>{ filename }</small>,
+					File: HiddenPart,
 					Image: HiddenPart,
 				} }
 			/>
+			<MessagePrimitive.Attachments>
+				{ ( { attachment } ) => <small>[{ attachment.name }]</small> }
+			</MessagePrimitive.Attachments>
 		</MessagePrimitive.Root>
 	);
 }
 export function Options( { items }: { items?: string[] } ) {
 	const { ask, busy } = useActions();
-	return items?.length ? (
+	const options = Array.from(
+		new Set( items?.map( ( item ) => item.trim() ).filter( Boolean ) )
+	);
+	return options.length ? (
 		<div className="g-opts-grid">
-			{ items.map( ( item ) => (
+			{ options.map( ( item ) => (
 				<button
 					type="button"
 					key={ item }
@@ -99,114 +113,29 @@ export function Options( { items }: { items?: string[] } ) {
 	) : null;
 }
 
-interface Product extends ProductIdentity {
-	product_id: number;
-	datasheet_url: string;
-	key_specs: { label: string; value: string }[];
-	price_visible: boolean;
-	price?: string;
-	price_line?: string;
-	in_stock: boolean;
-	draft_action_payload?: { product_id: number; quantity: number };
-}
-
-function DraftButton( {
-	call,
-	productId,
-}: {
-	call: string;
-	productId?: number;
-} ) {
-	const { add, busy, draft } = useActions();
-	const [ state, setState ] = useState<
-		'ready' | 'added' | 'adding' | 'error'
-	>( 'ready' );
-	const done =
-		state === 'added' ||
-		draft.some( ( item ) => item.product_id === productId );
+function SelectionActions( { call, item }: { call: string; item?: Product } ) {
+	const { add, save, busy, draft } = useActions();
 	return (
-		<>
-			<button
-				type="button"
-				className={
-					'g-pcard-draft' + ( done ? ' g-pcard-draft--on' : '' )
-				}
-				disabled={ busy || done || state === 'adding' }
-				onClick={ async () => {
-					setState( 'adding' );
-					try {
-						await add( call, productId );
-						setState( 'added' );
-					} catch {
-						setState( 'error' );
-					}
-				} }
-			>
-				{ done ? '✓ ' : '+ ' }
-				{ productId
-					? __( 'Solution draft', 'linker-tools' )
-					: __(
-							'Add all matches to solution draft',
-							'linker-tools'
-						) }
-			</button>
-			{ state === 'error' && (
-				<span role="alert">
-					{ __(
-						'Check your solution draft before trying again.',
-						'linker-tools'
-					) }
-				</span>
-			) }
-		</>
+		<SelectionButtons
+			call={ call }
+			item={ item }
+			add={ add }
+			save={ save }
+			busy={ busy }
+			draft={ draft }
+		/>
 	);
 }
 
-function ProductCard( { item, call }: { item: Product; call: string } ) {
+function ProductResult( { item, call }: { item: Product; call: string } ) {
+	const { config } = useActions();
 	return (
-		<article className="g-pcard">
-			<div className="g-pcard-body">
-				<ProductHeading item={ item } />
-				{ !! item.key_specs?.length && (
-					<dl className="g-pcard-specs">
-						{ item.key_specs.map( ( pair ) => (
-							<div key={ pair.label }>
-								<dt>{ pair.label }</dt>
-								<dd>{ pair.value }</dd>
-							</div>
-						) ) }
-					</dl>
-				) }
-				{ typeof item.in_stock === 'boolean' && (
-					<span className="g-pcard-availability">
-						{ item.in_stock
-							? __( 'In stock', 'linker-tools' )
-							: __( 'Temporarily out of stock', 'linker-tools' ) }
-					</span>
-				) }
-				{ item.price_visible && (
-					<strong>{ item.price_line || item.price }</strong>
-				) }
-				<div className="g-pcard-acts">
-					{ siteLink( item.datasheet_url ) && (
-						<Link
-							className="g-pcard-cta"
-							href={ item.datasheet_url }
-						>
-							{ __( 'Datasheet', 'linker-tools' ) } →
-						</Link>
-					) }
-					{ item.draft_action_payload && (
-						<DraftButton
-							call={ call }
-							productId={ item.product_id }
-						/>
-					) }
-				</div>
-			</div>
-		</article>
+		<ProductCard item={ item } config={ config }>
+			<SelectionActions call={ call } item={ item } />
+		</ProductCard>
 	);
 }
+
 type FollowUps = { follow_ups?: string[] };
 type Products = FollowUps & { items: Product[] };
 const ProductsUI = makeAssistantToolUI< unknown, Products >( {
@@ -227,7 +156,7 @@ const ProductsUI = makeAssistantToolUI< unknown, Products >( {
 				</span>
 				<div className="g-cards">
 					{ result.items.map( ( item ) => (
-						<ProductCard
+						<ProductResult
 							key={ item.product_id }
 							call={ toolCallId }
 							item={ item }
@@ -381,45 +310,15 @@ const PrefillUI = makeAssistantToolUI<
 		) : null,
 } );
 
-const PartsCard = makeAssistantToolUI<
-	unknown,
-	FollowUps & {
-		items: ( Product & { quantity: number } )[];
-		summary: string;
-		unmatched: string[];
-		truncated?: boolean;
-	}
->( {
+const PartsCard = makeAssistantToolUI< unknown, FollowUps & PartsResult >( {
 	toolName: 'match_bom_or_nameplate',
 	display: 'standalone',
 	render: ( { result, toolCallId } ) =>
 		result ? (
 			<>
-				<div className="g-parts">
-					<strong className="g-parts-head">
-						{ __( 'Parts list', 'linker-tools' ) }
-					</strong>
-					{ result.summary }
-					{ result.items?.map( ( item ) => (
-						<div className="g-parts-row" key={ item.product_id }>
-							<Link href={ item.url }>
-								{ item.sku || item.title }
-							</Link>{ ' ' }
-							× { item.quantity }
-						</div>
-					) ) }
-					{ !! result.unmatched?.length && (
-						<div>
-							{ __( 'No match', 'linker-tools' ) } ·{ ' ' }
-							{ result.unmatched.join( ', ' ) }
-						</div>
-					) }
-					{ !! result.items?.length &&
-						result.truncated === false &&
-						result.unmatched?.length === 0 && (
-							<DraftButton call={ toolCallId } />
-						) }
-				</div>
+				<PartsList result={ result }>
+					<SelectionActions call={ toolCallId } />
+				</PartsList>
 				<Options items={ result.follow_ups } />
 			</>
 		) : null,
@@ -435,7 +334,9 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 		'ready' | 'sending' | 'error' | 'later' | 'sent'
 	>( existing ? 'sent' : 'ready' );
 	const [ email, setEmail ] = useState( existing?.email || auth.email || '' );
-	const [ receipt, setReceipt ] = useState( existing?.order_number || '' );
+	const [ receipt, setReceipt ] = useState<
+		{ order_number: string; url?: string } | undefined
+	>( existing );
 	const [ consent, setConsent ] = useState( false );
 	const consentId = useId();
 	const emailId = useId();
@@ -475,8 +376,9 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 			{ summary && <div>{ summary }</div> }
 			{ state === 'sent' ? (
 				<div role="status" className="g-handoff-ok">
-					{ __( 'Inquiry received', 'linker-tools' ) } #{ receipt } ·{ ' ' }
-					{ email }
+					{ __( 'Inquiry received', 'linker-tools' ) } #
+					{ receipt?.order_number } · { email }
+					<InquiryLink url={ receipt?.url } />
 				</div>
 			) : (
 				<form
@@ -502,6 +404,7 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 							const response = await post< {
 								ok: boolean;
 								order_number: string;
+								url?: string;
 								status: string;
 							} >(
 								config,
@@ -529,7 +432,7 @@ function HandoffCard( { summary, call }: { summary: string; call: string } ) {
 							) {
 								throw new Error( 'No receipt' );
 							}
-							setReceipt( response.order_number );
+							setReceipt( response );
 							setState( 'sent' );
 							window.linkerTrack?.( 'generate_lead', {
 								lead_surface: 'genie_contact',
@@ -629,7 +532,7 @@ function Transfer( {
 	summary: string;
 	call: string;
 } ) {
-	const { auth, config, busy } = useActions();
+	const { auth, config, busy, submitted } = useActions();
 	// The native inquiry preview must read the revision committed at stream finish.
 	const [ ready, setReady ] = useState( ! busy );
 	useEffect( () => {
@@ -649,19 +552,12 @@ function Transfer( {
 			( record ) => record.tool_call_id === call
 		);
 		if ( existing ) {
-			return (
-				<section className="g-ai-card linker-genie-inquiry--sent">
-					{ __(
-						'Your inquiry is with the Linker team',
-						'linker-tools'
-					) }{ ' ' }
-					#{ existing.order_number } · { existing.email }
-				</section>
-			);
+			return <InquirySent inquiry={ existing } />;
 		}
 		return (
 			<fieldset className="g-transfer" disabled={ busy }>
 				<InquiryCard
+					onSent={ submitted }
 					inquiryUrl={ config.inquiryUrl }
 					nonce={ config.restNonce }
 					page={ config.page }

@@ -70,12 +70,14 @@ final class SavedSolutionsTest extends IntegrationTestCase {
 		$this->assertTrue( $actions->remove( $id, $nonce ) );
 		$this->assertSame( 'trash', get_post_status( $id ) );
 		$this->assertSame( array(), $store->for_customer( $owner ) );
+		$this->assertSame( 0, $store->owner( $id ), 'A removed record cannot supply drafts, downloads or saved answers.' );
 		$this->assertSame( $bytes, file_get_contents( $path ) );
 		$this->as_user( $other );
 		$this->assertInstanceOf( \WP_Error::class, $actions->restore( $id, wp_create_nonce( SavedSolutionRemoval::UNDO . '_' . $id ) ) );
 		$this->as_user( $owner );
 		$this->assertTrue( $actions->restore( $id, wp_create_nonce( SavedSolutionRemoval::UNDO . '_' . $id ) ) );
 		$this->assertSame( 'private', get_post_status( $id ) );
+		$this->assertSame( $owner, $store->owner( $id ) );
 		foreach ( $before as $key => $value ) {
 			$this->assertSame( $value, get_post_meta( $id )[ $key ] );
 		}

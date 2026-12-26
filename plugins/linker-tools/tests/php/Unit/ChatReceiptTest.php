@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Tools\Tests\Unit;
 
 use Linker\Tools\Genie\ChatMessages;
+use Linker\Tools\Genie\HandoffContext;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -131,7 +132,7 @@ final class ChatReceiptTest extends TestCase {
 
 	/** Capture real selection evidence without inviting the customer a second time. */
 	public function test_selection_ignores_invitation_and_private_metadata(): void {
-		$parts = array(
+		$parts     = array(
 			array(
 				'type'   => 'tool-compare_ci_products',
 				'output' => array(
@@ -161,17 +162,71 @@ final class ChatReceiptTest extends TestCase {
 				),
 			),
 		);
-		$this->assertSame(
-			array( 'CHS2', 'CHS3', '4 × PACK-99' ),
-			ChatMessages::selections(
-				array(
-					array(
-						'role'  => 'assistant',
-						'parts' => $parts,
-					),
-				)
-			)
+		$messages  = array(
+			array(
+				'role'  => 'assistant',
+				'parts' => $parts,
+			),
 		);
+		$equipment = HandoffContext::equipment( $messages );
+		$this->assertSame( array( 'CHS2', 'CHS3', '4 × PACK-99' ), $equipment['selections'] );
+		$this->assertSame( array( 'CHS2', 'CHS3', 'PACK-99' ), $equipment['discussed_models'] );
+	}
+
+	/** Display descriptions are not structured model identifiers. */
+	public function test_handoff_keeps_free_text_out_of_model_list(): void {
+		$messages  = array(
+			array(
+				'role'  => 'assistant',
+				'parts' => array(
+					array(
+						'type'   => 'tool-build_configurator_prefill',
+						'output' => array( 'summary' => 'Roof in Berlin' ),
+					),
+					array(
+						'type'   => 'tool-search_ci_products',
+						'output' => array(
+							'items' => array(
+								array( 'title' => 'A description' ),
+								array(
+									'model' => '',
+									'sku'   => 'PACK-44',
+								),
+								array(
+									'model' => 'Inverter for storage',
+									'title' => 'Inverter for storage',
+									'sku'   => 'DEV-76',
+								),
+								array( 'model' => 'GW125/261-ESA-LCN-G10' ),
+								array( 'model' => 'GW125/261-ESA-LCN-G10' ),
+							),
+						),
+					),
+				),
+			),
+		);
+		$equipment = HandoffContext::equipment( $messages );
+		$this->assertSame( array( 'PACK-44', 'DEV-76', 'GW125/261-ESA-LCN-G10' ), $equipment['discussed_models'] );
+		$this->assertSame( array( 'Roof in Berlin', 'A description', 'PACK-44', 'DEV-76', 'GW125/261-ESA-LCN-G10' ), $equipment['selections'] );
+	}
+
+	/** Real user questions take precedence over the card action which requested handoff. */
+	public function test_handoff_uses_the_question_before_a_suggested_action(): void {
+		foreach ( array( 'Ask an engineer', 'Technikteam fragen' ) as $action ) {
+			$messages = array(
+				array( 'role' => 'user' ),
+				array(
+					'role'  => 'assistant',
+					'parts' => array( array( 'output' => array( 'follow_ups' => array( $action ) ) ) ),
+				),
+				array( 'role' => 'user' ),
+				array( 'role' => 'assistant' ),
+			);
+			$this->assertSame( array( 'goodwe' ), HandoffContext::questions( $messages, array( $action, 'goodwe' ) ) );
+			$this->assertSame( array( $action ), HandoffContext::questions( $messages, array( $action ) ) );
+			$written = array( 'Please call me about storage', 'goodwe' );
+			$this->assertSame( $written, HandoffContext::questions( $messages, $written ) );
+		}
 	}
 
 	/** Quality review keeps the actual card evidence separate from private prices and runtime fields. */

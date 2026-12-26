@@ -26,7 +26,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 	/** Resolve the local references for every journal entry in each language. */
 	public function test_bilingual_technical_guides_reference_local_pages(): void {
 		$entries = GuideEquipmentMesh::entries();
-		self::assertCount( 27, $entries );
+		self::assertFalse( $entries['ecoflow-goodwe-saj-pylontech-europe-storage-2026']['technical'] );
 		$schema = new PageSchema();
 		$this->plain_text();
 		WP_Mock::userFunction( 'is_product' )->andReturn( false );
@@ -52,8 +52,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 			WP_Mock::userFunction( 'get_page_by_path' )->with( $path )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
 		}
 		$this->mock_journal( $entries );
-		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery', 'commercial-solar-backup-retrofit-europe', 'commercial-battery-storage-cabinet-100-261-kwh-europe' );
-		$count             = 0;
+		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery', 'commercial-solar-backup-retrofit-europe', 'commercial-battery-storage-cabinet-100-261-kwh-europe', 'goodwe-lynx-vs-esa', 'saj-hybrid-inverter-review-h2-hs3-chs2', 'goodwe-hybrid-inverter-review' );
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang )->byDefault();
 			foreach ( array_keys( $entries ) as $i => $slug ) {
@@ -77,18 +76,31 @@ final class GuideEquipmentMeshTest extends TestCase {
 					self::assertMatchesRegularExpression( '#href="https://linker.test/' . ( 'de' === $lang ? '1' : '' ) . '1[123]/"#', $html );
 				}
 				$node = $schema->article_schema( array( '@type' => 'BlogPosting' ) );
-				if ( 'ecoflow-goodwe-saj-pylontech-europe-storage-2026' === $slug ) {
+				if ( ! $entries[ $slug ]['technical'] ) {
 					self::assertSame( 'BlogPosting', $node['@type'] );
 					continue;
 				}
-				++$count;
 				self::assertSame( array( 'BlogPosting', 'TechArticle' ), $node['@type'] );
 				self::assertSame( 'Expert', $node['proficiencyLevel'] );
 				self::assertSame( 'WebPage', $node['mentions'][0]['@type'] );
 				self::assertSame( 'https://linker.test/' . ( 'en' === $lang ? 100 : 200 ) . '/', $node['mentions'][0]['url'] );
 			}
 		}
-		self::assertSame( 52, $count );
+	}
+
+	/** A release must still offer the reviewed equipment on both live comparison guides. */
+	public function test_comparison_guides_retain_their_reviewed_models(): void {
+		$guides = GuideEquipmentMesh::entries();
+		$models = array(
+			'pylontech-battery-review-us5000-force-h2-h3' => array( 'DLK-PYLONTECH-OPTIMUSL260OMNI', 'DLK-GOODWE-GW29999KETAG20', 'DLK-SAJ-HS38KT2WP' ),
+			'goodwe-vs-sma-sunny-tripower-smart-energy'   => array( 'DLK-GOODWE-GW29999KETAG20', 'DLK-GOODWE-GW83BATDG21', 'DLK-SAJ-HS38KT2WP', 'DLK-SAJ-H225KT3' ),
+		);
+		foreach ( $models as $slug => $skus ) {
+			self::assertArrayHasKey( $slug, $guides );
+			self::assertTrue( $guides[ $slug ]['technical'], $slug );
+			self::assertSame( $skus[0], $guides[ $slug ]['skus'][0], $slug );
+			self::assertSame( array(), array_diff( $skus, $guides[ $slug ]['skus'] ), $slug );
+		}
 	}
 
 	/** Every canonical family lead and standalone has an editorial link. */

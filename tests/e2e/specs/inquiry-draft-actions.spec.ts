@@ -1,13 +1,8 @@
 /** Native Woo edits stay inside the inquiry; unsent reply fields survive. */
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { instance, REPO_ROOT } from '../lib/instance';
+import { seedConsentCookies } from '../lib/consent';
+import { instance } from '../lib/instance';
 
-const shots = join(
-	REPO_ROOT,
-	'docs/acceptance/2026-10-22/component-states/screens'
-);
 test.setTimeout(60_000);
 for (const locale of ['en', 'de'] as const) {
 	for (const width of [1440, 390]) {
@@ -33,7 +28,31 @@ for (const locale of ['en', 'de'] as const) {
 				.locator('a[href*="add-to-cart="]:visible')
 				.first()
 				.click();
-			await page.goto(base + request);
+			const proceed = page.locator(
+				'.wc-proceed-to-checkout button[name=proceed]'
+			);
+			await expect(proceed).toHaveText(
+				locale === 'en'
+					? 'Continue to your inquiry'
+					: 'Weiter zu Ihrer Anfrage'
+			);
+			await proceed.click();
+			await expect(page).toHaveURL(base + request);
+			const review = page.locator('.linker-inquiry-draft');
+			const send = page.locator(
+				'.linker-inquiry-form button[type=submit]'
+			);
+			await expect(send).toContainText(
+				locale === 'en' ? 'Send inquiry' : 'Anfrage senden'
+			);
+			await expect(review.locator('.linker-inquiry-line')).toHaveCount(1);
+			const panel = (await review.boundingBox())!;
+			const action = (await send.boundingBox())!;
+			if (width === 390) {
+				expect(panel.y + panel.height).toBeLessThanOrEqual(action.y);
+			} else {
+				expect(panel.x + panel.width).toBeLessThanOrEqual(action.x);
+			}
 			await expect(page.locator('#wc-cart-js')).toBeAttached();
 			const lines = page.locator('.linker-inquiry-line');
 			const productLink = page.locator('.linker-inquiry-product');
@@ -152,9 +171,11 @@ for (const locale of ['en', 'de'] as const) {
 					() => document.documentElement.scrollWidth <= innerWidth
 				)
 			).toBe(true);
-			mkdirSync(shots, { recursive: true });
+
 			await page.locator('.linker-inquiry-draft').screenshot({
-				path: join(shots, `inquiry-${locale}-local-${width}.png`),
+				path: test
+					.info()
+					.outputPath(`inquiry-${locale}-local-${width}.png`),
 				animations: 'disabled',
 			});
 			await quantity.fill('0');
@@ -163,6 +184,65 @@ for (const locale of ['en', 'de'] as const) {
 			await expect(page.locator('.linker-inquiry-empty')).toBeVisible();
 			await unchanged();
 			// No inquiry, registration or email submission.
+		});
+
+		test(`${locale} ${width}: remove and undo keep a pending quantity on another line`, async ({
+			page,
+		}) => {
+			const base = instance().url;
+			const de = locale === 'de';
+			const prefix = de ? '/de/produkt/' : '/product/';
+			const request = de ? '/de/proforma-anfrage/' : '/proforma-request/';
+			await page.setViewportSize({ width, height: 900 });
+			await seedConsentCookies(page.context());
+			for (const slug of ['saj-bu2-5-0-hv1', 'saj-h2-25k-t3']) {
+				await page.goto(base + prefix + slug + '/');
+				await page
+					.locator('.pdp-purchase a[href*="add-to-cart="]:visible')
+					.first()
+					.click();
+			}
+			await page.goto(base + request);
+			const lines = page.locator('.linker-inquiry-line');
+			const kept = lines
+				.filter({ hasText: 'DLK-SAJ-BU250HV1' })
+				.locator('input.qty');
+			const other = lines.filter({ hasText: 'DLK-SAJ-H225KT3' });
+			const remove = other.locator('.linker-inquiry-remove');
+			const message = page.locator('#inquiry-message');
+			const note = 'Keep this unsent note.';
+			await expect(lines).toHaveCount(2);
+			await expect(kept).toHaveValue('1');
+			await expect(other.locator('input.qty')).toHaveValue('1');
+			await message.fill(note);
+			await remove.scrollIntoViewIfNeeded();
+			const binding = page.locator(
+				'.linker-inquiry-form [name="linker_draft_hash"]'
+			);
+			const before = await binding.inputValue();
+			// Remove without manually updating the other line.
+			await kept.fill('3');
+			await remove.click();
+			const expectPendingEditSaved = async () => {
+				await expect(kept).toHaveJSProperty('defaultValue', '3');
+				await expect(kept).toHaveValue('3');
+				await expect(binding).not.toHaveValue(before);
+				const version = await page
+					.locator('.woocommerce-cart-form [data-inquiry-draft-hash]')
+					.inputValue();
+				expect(version).not.toBe('');
+				await expect(binding).toHaveValue(version);
+				await expect(message).toHaveValue(note);
+				await expect(page).toHaveURL(base + request);
+			};
+			await expect(lines).toHaveCount(1);
+			await expectPendingEditSaved();
+			const removed = await binding.inputValue();
+			await page.locator('.restore-item').click();
+			await expect(lines).toHaveCount(2);
+			await expect(other.locator('input.qty')).toHaveValue('1');
+			await expectPendingEditSaved();
+			await expect(binding).not.toHaveValue(removed);
 		});
 	}
 }

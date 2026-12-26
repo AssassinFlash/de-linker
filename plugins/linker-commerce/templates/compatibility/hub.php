@@ -34,7 +34,7 @@ $coverage = array(
 		<article class="lk-matrix-brand-card">
 			<h3>
 				<?php if ( $logo ) : ?>
-					<img src="<?php echo esc_url( $logo['src'] ); ?>" width="<?php echo (int) $logo['width']; ?>" height="<?php echo (int) $logo['height']; ?>" alt="">
+					<img src="<?php echo esc_url( $logo['src'] ); ?>" width="<?php echo (int) $logo['width']; ?>" height="<?php echo (int) $logo['height']; ?>" alt="<?php echo esc_attr( $profile['name'] ); ?>">
 				<?php endif; ?>
 				<?php echo esc_html( $profile['name'] ); ?>
 			</h3>

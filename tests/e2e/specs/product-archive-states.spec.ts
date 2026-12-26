@@ -99,6 +99,70 @@ test.beforeEach(async ({ context }) => {
 	await seedConsentCookies(context);
 });
 
+async function expectSearchHint(page: import('@playwright/test').Page) {
+	const remaining = await page
+		.locator('#search-box')
+		.evaluate(async (input: HTMLInputElement) => {
+			await document.fonts.ready;
+			const style = getComputedStyle(input);
+			const canvas = document.createElement('canvas').getContext('2d')!;
+			canvas.font = getComputedStyle(input, '::placeholder').font;
+			return (
+				input.getBoundingClientRect().width -
+				parseFloat(style.paddingLeft) -
+				parseFloat(style.paddingRight) -
+				parseFloat(style.borderLeftWidth) -
+				parseFloat(style.borderRightWidth) -
+				canvas.measureText(input.placeholder).width
+			);
+		});
+	expect(remaining).toBeGreaterThanOrEqual(0);
+}
+
+for (const lang of ['en', 'de'] as const) {
+	test(`${lang}: the mobile drawer releases its controls across a layout change`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto(
+			instance().url + ARCHIVE[lang] + '?brand=goodwe&application=home'
+		);
+		const drawer = page.locator('#sidebar-filters');
+		const open = page.locator('#product-filter-open');
+		const close = page.locator('#product-filter-close');
+		await expectSearchHint(page);
+		const original = await archiveFacts(page);
+		expect(original.applied).toBe('2');
+		expect(original.cards).toBeGreaterThan(0);
+		await open.click();
+		await expect(close).toBeFocused();
+		await expect(page.locator('body')).toHaveClass(/product-filter-open/);
+		await page.setViewportSize({ width: 1024, height: 768 });
+		await expect(drawer).toBeVisible();
+		await expect(drawer).not.toHaveClass(/is-mobile-open/);
+		await expectSearchHint(page);
+		await expect(open).toHaveAttribute('aria-expanded', 'false');
+		await expect(page.locator('body')).not.toHaveClass(
+			/product-filter-open/
+		);
+		const facet = drawer.locator('a[href*="brand="]').first();
+		await facet.focus();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expect(drawer).toBeHidden();
+		await expect(open).toBeFocused();
+		await expect(page.locator('body')).not.toHaveCSS(
+			'overflow-y',
+			'hidden'
+		);
+		expect(await archiveFacts(page)).toEqual(original);
+		await open.click();
+		await expect(close).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(drawer).toBeHidden();
+		await expect(open).toBeFocused();
+	});
+}
+
 test('en 390: the first Filters tap opens the completed drawer before the archive footer finishes', async ({
 	page,
 }) => {

@@ -87,11 +87,58 @@ final class AdminBoxTest extends TestCase {
 		$order->allows( 'get_meta' )->with( '_billing_vat_id' )->andReturn( '' );
 		$order->allows( 'get_id' )->andReturn( 20 );
 		$order->allows( 'get_status' )->andReturn( $status );
-		$order->allows( 'get_items' )->andReturn( array( $line ) );
+		$order->allows( 'get_items' )->andReturn( array( $line ) )->byDefault();
 		$order->allows( 'get_meta' )->with( Issuer::NUMBER_META )->andReturn( $number );
 		$order->allows( 'get_meta' )->with( Issuer::FILE_META )->andReturn( $number ? '20/first.pdf' : '' );
 		$order->allows( 'get_meta' )->with( Issuer::ISSUED_META )->andReturn( '1760000000' );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\IssuedTerms::META )->andReturn( '' );
 		return $order;
+	}
+
+	/** Woo has persisted the selected products but does not calculate totals on add. */
+	public function test_recalculate_only_updates_an_unissued_inquiry_after_a_real_addition(): void {
+		$box   = $this->box();
+		$order = $this->inquiry( Statuses::RECEIVED );
+		$order->expects( 'calculate_totals' )->once()->with( true );
+		$box->recalculate( array(), $order );
+		$box->recalculate( array( 3 => 'Product' ), $order );
+		$box->recalculate( array( 3 => 'Product' ), $this->inquiry( 'processing' ) );
+		$box->recalculate( array( 3 => 'Product' ), $this->inquiry( Statuses::QUOTATION, 'QT-01' ) );
+		$this->assertConditionsMet();
+	}
+
+	/** The same order sidebar must follow a saved line, its removal, and an unpriced line. */
+	public function test_item_response_returns_the_current_server_decision(): void {
+		$box   = $this->box();
+		$order = $this->inquiry( Statuses::RECEIVED );
+		WP_Mock::userFunction( 'wp_doing_ajax', array( 'return' => true ) );
+		WP_Mock::userFunction( 'current_user_can', array( 'return' => true ) );
+		ob_start();
+		$box->item_actions( $order );
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( '<template data-linker-quotation="20"', $html );
+		$this->assertSame( 1, substr_count( $html, 'name="linker_issue_quotation"' ) );
+
+		$line = Mockery::mock( WC_Order_Item_Product::class );
+		$line->allows( 'get_meta' )->andReturn( '' );
+		$line->allows( 'get_total' )->andReturn( '0' );
+		foreach ( array( array(), array( $line ) ) as $lines ) {
+			$blocked = $this->inquiry( Statuses::RECEIVED );
+			$blocked->allows( 'get_items' )->andReturn( $lines );
+			ob_start();
+			$box->item_actions( $blocked );
+			$response = (string) ob_get_clean();
+			$this->assertStringNotContainsString( 'name="linker_issue_quotation"', $response );
+			$this->assertStringContainsString( array() === $lines ? 'no products' : 'Set a price', $response );
+		}
+	}
+
+	/** The normal page already has its controls and must not contain a duplicate. */
+	public function test_normal_order_page_needs_no_update_fragment(): void {
+		WP_Mock::userFunction( 'wp_doing_ajax', array( 'return' => false ) );
+		ob_start();
+		$this->box()->item_actions( $this->inquiry( Statuses::RECEIVED ) );
+		$this->assertSame( '', ob_get_clean() );
 	}
 
 	/**
@@ -100,6 +147,7 @@ final class AdminBoxTest extends TestCase {
 	public function test_add(): void {
 		WP_Mock::userFunction( 'wc_get_page_screen_id', array( 'return' => 'woocommerce_page_wc-orders' ) );
 		$box = $this->box();
+		WP_Mock::expectActionAdded( 'admin_footer', array( $box, 'bind_actions' ) );
 		WP_Mock::userFunction(
 			'add_meta_box',
 			array(
@@ -150,9 +198,10 @@ final class AdminBoxTest extends TestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( '<strong>PI-2026-0001</strong>', $html );
 		$this->assertStringContainsString( 'Issued 2025-10-09', $html );
-		$this->assertStringContainsString( 'Valid until 2025-11-08', $html );
+		$this->assertStringContainsString( 'Check the PDF for the validity period.', $html );
 		$this->assertStringContainsString( 'mode=download', $html );
 		$this->assertStringContainsString( 'Guest inquiry', $html );
+		$this->assertStringContainsString( 'No email receipt for this version. Check before resending.', $html );
 		$this->assertStringContainsString( 'Issue revised Quotation', $html );
 		$this->assertStringContainsString( 'offline delivery', $html );
 	}

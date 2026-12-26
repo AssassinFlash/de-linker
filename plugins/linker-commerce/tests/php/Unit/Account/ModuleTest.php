@@ -18,7 +18,9 @@ use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Account\Menu;
 use Linker\Commerce\Account\Module;
 use Linker\Commerce\Account\AccountStatusNotice;
+use Linker\Commerce\Account\PasswordReturn;
 use Linker\Commerce\Account\PrivateFiles;
+use Linker\Commerce\Account\RepeatInquiry;
 use Linker\Commerce\Account\SavedSolutionRemoval;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Planning\LegacyRoutes;
@@ -42,6 +44,7 @@ final class ModuleTest extends TestCase {
 		$inquiries = new InquiryList();
 		$saved     = new SavedSolutions( new PrivateFiles( SavedSolutions::REPORTS_DIRECTORY ), '/plugin/templates/' );
 		$removal   = new SavedSolutionRemoval();
+		$repeat    = new RepeatInquiry();
 		$documents = new Documents( $saved, '/plugin/templates/' );
 		$download  = new DocumentDownload( new PrivateFiles( 'quotation' ), $saved );
 		$route     = new LegacyRoutes();
@@ -53,7 +56,8 @@ final class ModuleTest extends TestCase {
 			WP_Mock::expectFilterAdded( 'woocommerce_endpoint_' . $endpoint . '_title', array( $menu, 'title' ), 10, 2 );
 		}
 		$pending = new AccountStatusNotice();
-		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $pending, 'render' ), 20 );
+		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $pending, 'before_content' ), 5 );
+		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $pending, 'after_content' ), 20 );
 		WP_Mock::expectActionAdded( 'woocommerce_account_content', array( $contact, 'render' ), 30 );
 		WP_Mock::expectActionAdded( 'woocommerce_my_account_my_orders_column_order-status', array( $inquiries, 'status_column' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_account_orders_columns', array( $inquiries, 'columns' ) );
@@ -66,13 +70,19 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'woocommerce_account_saved-solutions_endpoint', array( $saved, 'render' ) );
 		WP_Mock::expectActionAdded( 'wp_loaded', array( $saved, 'add_to_draft' ), 30 );
 		WP_Mock::expectActionAdded( 'woocommerce_load_cart_from_session', array( $saved, 'claim' ) );
+		WP_Mock::expectActionAdded( 'woocommerce_load_cart_from_session', array( $repeat, 'claim' ), 1 );
+		WP_Mock::expectActionAdded( 'wp_loaded', array( $repeat, 'restore' ), 30 );
+		WP_Mock::expectActionAdded( 'woocommerce_checkout_create_order', array( $repeat, 'reference' ), 9 );
 		WP_Mock::expectActionAdded( 'wp_loaded', array( $removal, 'request' ), 30 );
 		WP_Mock::expectActionAdded( 'deleted_post', array( $removal, 'deleted' ), 10, 2 );
 		WP_Mock::expectActionAdded( 'rest_api_init', array( $route, 'register' ) );
 		WP_Mock::expectActionAdded( 'woocommerce_account_documents_endpoint', array( $documents, 'render' ) );
 		WP_Mock::expectActionAdded( 'template_redirect', array( $download, 'serve' ), 1 );
 		WP_Mock::expectFilterAdded( 'woocommerce_get_query_vars', array( $auth, 'query_vars' ) );
-		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'product_login_destination' ) );
+		WP_Mock::expectActionAdded( 'lostpassword_post', array( PasswordReturn::class, 'remember' ), PHP_INT_MAX, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_customer_reset_password', array( PasswordReturn::class, 'confirmed' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ), 10, 2 );
+		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( $auth, 'login_destination' ) );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $auth, 'template' ), 30, 2 );
 		WP_Mock::expectFilterAdded( 'seopress_titles_title', array( $auth, 'document_title' ), 45 );
 		WP_Mock::expectFilterAdded( 'pre_get_document_title', array( $auth, 'document_title' ), 45 );
@@ -90,7 +100,7 @@ final class ModuleTest extends TestCase {
 			)
 		);
 
-		( new Module( $menu, $contact, $inquiries, $saved, $documents, $download, $route, $pending, $auth, $admin_access, $removal ) )->register();
+		( new Module( $menu, $contact, $inquiries, $saved, $documents, $download, $route, $pending, $auth, $admin_access, $removal, $repeat ) )->register();
 
 		$this->assertConditionsMet();
 	}

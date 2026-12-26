@@ -1,5 +1,5 @@
 import { chooseCountryRules } from "../../domain/countryRules.ts";
-import { useCallback, useRef } from "react";
+import { type ReactNode, useCallback, useRef } from "react";
 import type { Configuration } from "../../data/config.ts";
 import type { JsonObject } from "../../data/protocol.ts";
 import type { ComparisonDraft } from "../../data/comparisonDraft.ts";
@@ -7,6 +7,7 @@ import { readBrief } from "../../domain/brief.ts";
 import { equipmentDraft } from "../../domain/equipment.ts";
 import { invalidateEnergyReplay } from "../../domain/energyScenario.ts";
 import { __ } from "../../i18n.ts";
+import { siteUseLabel } from "./ProjectFacts.tsx";
 import { Icon } from "../Icon.tsx";
 import { NumberField } from "../NumberField.tsx";
 import { AnnualElectricityUse } from "./HomepageDemand.tsx";
@@ -38,6 +39,7 @@ export function ProjectDirections({
 	compare,
 	compareDisabled,
 	details,
+	sessionStatus,
 }: {
 	selectedScene: Scene | null;
 	changeScene: (scene: Scene) => void;
@@ -52,6 +54,7 @@ export function ProjectDirections({
 	compare: () => void;
 	compareDisabled: boolean;
 	details?: (() => void) | undefined;
+	sessionStatus: ReactNode;
 }) {
 	const brief = readBrief(inputs.brief);
 	const fields = useRef<HTMLFieldSetElement>(null);
@@ -112,6 +115,14 @@ export function ProjectDirections({
 				disabled={disabled}
 			>
 				<legend>{__("Project details (optional)", "linker-tools")}</legend>
+				{brief.project_note && (
+					<p className="sc-notice">
+						{brief.project_use && (
+							<strong>{siteUseLabel(brief.project_use)} · </strong>
+						)}
+						{brief.project_note}
+					</p>
+				)}
 				<div className="sc-fields">
 					<label className="sc-field">
 						<span>{__("Project starting point", "linker-tools")}</span>
@@ -266,6 +277,7 @@ export function ProjectDirections({
 						</button>
 					)}
 				</div>
+				{sessionStatus}
 				<div className="callout-row sc-roof-callout">
 					<div>
 						<strong>{__("Roof studio", "linker-tools")}</strong>
@@ -284,7 +296,6 @@ export function ProjectDirections({
 						{__("Open roof studio", "linker-tools")} <Icon name="arrow" />
 					</button>
 				</div>
-				{brief.project_note && <p>{brief.project_note}</p>}
 			</fieldset>
 		</>
 	);

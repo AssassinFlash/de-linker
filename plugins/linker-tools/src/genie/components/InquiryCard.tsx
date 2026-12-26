@@ -18,23 +18,19 @@
 /**
  * WordPress dependencies
  */
-import {
-	useCallback,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useCallback, useEffect, useId, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
  */
+import { InquirySent } from './InquiryReceipt';
 import { useTransferWidget } from '../shared/useTransferWidget';
 import { useInquiryReview } from '../shared/useInquiryReview';
 import type { Locale } from '../types';
 import type { PageContext } from '../api/turn';
 import {
+	openInquiryReview,
 	readInquiry,
 	sendInquiry,
 	type InquiryFailure,
@@ -43,94 +39,6 @@ import {
 } from '../api/inquiry';
 
 type Phase = 'loading' | 'ready' | 'sending';
-
-/**
- * The four inquiry statuses, in the page's language (the slugs are the record's
- * own; AGENTS.md §3 fixes the German words).
- *
- * @param status WooCommerce status without the `wc-` prefix.
- * @param issued Whether the inquiry has an issued document.
- */
-export function statusLabel( status: string, issued = false ): string {
-	switch ( status ) {
-		case 'inquiry-received':
-			return __( 'Inquiry received', 'linker-tools' );
-		case 'quotation-issued':
-			return issued
-				? __( 'Quotation issued', 'linker-tools' )
-				: __( 'Quotation in preparation', 'linker-tools' );
-		case 'completed':
-			return __( 'Completed', 'linker-tools' );
-		case 'cancelled':
-			return __( 'Cancelled', 'linker-tools' );
-		case 'pending':
-			return __( 'Not sent', 'linker-tools' );
-		default:
-			return '';
-	}
-}
-
-/**
- * The sent inquiry: the card's own confirmation, and the record of an inquiry
- * the conversation keeps after later turns and a reload.
- *
- * @param props         The sent inquiry.
- * @param props.inquiry The record's number, status and address.
- */
-export function InquirySent( { inquiry }: { inquiry: SentInquiry } ) {
-	const label = statusLabel( inquiry.status, inquiry.issued );
-	return (
-		<section className="linker-genie-inquiry linker-genie-inquiry--sent">
-			<p className="linker-genie-inquiry__title">
-				{ __( 'Your inquiry is with the Linker team', 'linker-tools' ) }
-			</p>
-			<p className="linker-genie-inquiry__status">
-				{ label
-					? sprintf(
-							/* translators: 1: inquiry number, 2: the inquiry's status. */
-							__( 'Inquiry #%1$s · %2$s', 'linker-tools' ),
-							inquiry.number,
-							label
-						)
-					: sprintf(
-							/* translators: %s: inquiry number. */
-							__( 'Inquiry #%s', 'linker-tools' ),
-							inquiry.number
-						) }
-			</p>
-			<p className="linker-genie-inquiry__text">
-				{ __(
-					'The team replies within one business day.',
-					'linker-tools'
-				) }
-			</p>
-			{ inquiry.receipt !== false ? null : (
-				<p className="linker-genie-inquiry__text">
-					{ __(
-						'We have not sent a confirmation email.',
-						'linker-tools'
-					) }
-				</p>
-			) }
-			{ inquiry.url ? (
-				<p className="linker-genie-inquiry__text">
-					<a
-						className="linker-genie-inquiry__link"
-						href={ inquiry.url }
-					>
-						{ __( 'View your inquiry', 'linker-tools' ) }
-					</a>
-				</p>
-			) : null }
-			<p className="linker-genie-inquiry__text">
-				{ __(
-					'Genie keeps answering your questions in the meantime.',
-					'linker-tools'
-				) }
-			</p>
-		</section>
-	);
-}
 
 /**
  * Why the inquiry did not go out, and where the customer can still send it.
@@ -199,7 +107,7 @@ export interface InquiryCardProps {
 	locale: Locale;
 	/** The page the card stands on (kept with the conversation's note). */
 	page?: PageContext;
-	/** The inquiry is with the team: the conversation keeps the sent card. */
+	/** Only a submission from this card consumes the active draft. */
 	onSent?: ( inquiry: SentInquiry ) => void;
 	/** Fetch for tests. */
 	fetcher?: typeof fetch;
@@ -221,6 +129,7 @@ export function InquiryCard( {
 	const [ email, setEmail ] = useState( '' );
 	const [ company, setCompany ] = useState( '' );
 	const [ message, setMessage ] = useState( '' );
+	const [ edited, setEdited ] = useState( false );
 	const [ attach, setAttach ] = useState( true );
 	const [ consent, setConsent ] = useState( false );
 	const [ trap, setTrap ] = useState( '' );
@@ -232,8 +141,6 @@ export function InquiryCard( {
 	const messageField = useId();
 	const summaryField = useId();
 	const consentField = useId();
-	const notify = useRef( onSent );
-	notify.current = onSent;
 
 	const preview = useCallback(
 		() => readInquiry( inquiryUrl, nonce, locale, fetcher, toolCallId ),
@@ -259,10 +166,10 @@ export function InquiryCard( {
 			setEmail( read.account?.email ?? '' );
 			setCompany( read.account?.company ?? '' );
 			setMessage( read.message );
+			setEdited( false );
 			setAttach( '' !== read.summary );
 			if ( read.sent ) {
 				setSent( read.sent );
-				notify.current?.( read.sent );
 			}
 			setPhase( 'ready' );
 		} );
@@ -346,7 +253,7 @@ export function InquiryCard( {
 			} );
 			setSent( result.inquiry );
 			setPhase( 'ready' );
-			notify.current?.( result.inquiry );
+			onSent?.( result.inquiry );
 			return;
 		}
 		if ( ! result.unconfirmed ) {
@@ -365,7 +272,7 @@ export function InquiryCard( {
 				setState( again );
 				if ( again.sent ) {
 					setSent( again.sent );
-					notify.current?.( again.sent );
+					onSent?.( again.sent );
 				}
 			}
 		}
@@ -463,7 +370,10 @@ export function InquiryCard( {
 				rows={ 4 }
 				maxLength={ 5000 }
 				value={ message }
-				onChange={ ( event ) => setMessage( event.target.value ) }
+				onChange={ ( event ) => {
+					setMessage( event.target.value );
+					setEdited( true );
+				} }
 			/>
 			{ '' !== ( state?.summary ?? '' ) ? (
 				<div className="linker-genie-inquiry__summary">
@@ -600,6 +510,19 @@ export function InquiryCard( {
 						className="linker-genie-inquiry__edit"
 						data-genie-handoff=""
 						href={ state.pageUrl }
+						onClick={ ( event ) => {
+							if ( sending || loading ) {
+								event.preventDefault();
+								return;
+							}
+							widget.cancel();
+							if ( edited ) {
+								event.preventDefault();
+								if ( ! openInquiryReview( state, message ) ) {
+									setFailure( 'changed' );
+								}
+							}
+						} }
 					>
 						{ __( 'Open the inquiry page', 'linker-tools' ) }
 					</a>

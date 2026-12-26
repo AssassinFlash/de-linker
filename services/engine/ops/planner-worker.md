@@ -305,10 +305,14 @@ log/readiness readback are separate rollout acceptance, not local-test claims.
 For every new candidate, use the reviewed Git source entrypoint to pack the
 complete runtime, including `src`, `schemas`, `data`, `ops`, `.python-version`,
 `pyproject.toml`, and `uv.lock`. Do not assemble this list manually. The entrypoint
-uses the legacy Engine Git blob inventory and its byte verifier; it accepts an
-exact merged commit and checks both source operators against that commit. Its
-archive includes a manifest, and the native Planner `prepare` requires and
-verifies it before preparing a new release. Later preflight rechecks the source
+uses the shared standard-library module `ops/release_source.py`. It accepts an
+exact merged commit and checks the Planner packer and shared module against
+that commit. The Engine operator is ordinary archived data. Packing never
+executes it. The Planner uses one Git inventory for both manifest snapshots.
+Both controllers pin the helper before executing it. See the
+[helper review procedure](legacy-release.md) when changing shared code.
+Native `prepare` checks the selected release’s own verifier and archive before
+preparing a new release. Later preflight rechecks the source
 and the frozen manifest. Previously prepared releases without the new manifest
 remain readable for normal rollback; do not add one to an old release.
 

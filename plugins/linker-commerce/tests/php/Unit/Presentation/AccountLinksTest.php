@@ -95,7 +95,12 @@ final class AccountLinksTest extends TestCase {
 		WP_Mock::userFunction( 'wp_kses_post', array( 'return_arg' => 0 ) );
 		WP_Mock::userFunction( 'wp_strip_all_tags', array( 'return_arg' => 0 ) );
 
-		$html = AccountLinks::comparison_price( 'Net price after partner sign-in' );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $query, string $url ): string => $url . '?redirect_to=' . $query['redirect_to'] );
+
+		$return_url = 'https://example.test/compare-products/?ids=4108,4107';
+		$html       = AccountLinks::comparison_price( 'Net price after partner sign-in', $return_url );
+		$this->assertStringContainsString( 'href="https://example.test/my-account/?redirect_to=' . rawurlencode( $return_url ) . '"', $html );
+		$this->assertStringContainsString( 'href="https://example.test/my-account/register/?redirect_to=' . rawurlencode( $return_url ) . '"', $html );
 
 		$this->assertStringContainsString( '>Sign in</a>', $html );
 		$this->assertStringContainsString( '>Create account</a>', $html );

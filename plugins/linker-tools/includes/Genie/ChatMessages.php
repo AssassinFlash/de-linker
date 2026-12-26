@@ -293,39 +293,6 @@ final class ChatMessages {
 	}
 
 	/**
-	 * Only display fields from the latest saved selection tools. The invitation
-	 * on a handoff card is never a description of the customer's project.
-	 *
-	 * @param list<array<string,mixed>> $messages Current authorized UI messages.
-	 * @return list<string>
-	 */
-	public static function selections( array $messages ): array {
-		$selected = array();
-		foreach ( array_reverse( $messages ) as $message ) {
-			if ( 'assistant' !== ( $message['role'] ?? '' ) ) {
-				continue;
-			}
-			foreach ( $message['parts'] ?? array() as $part ) {
-				$output = $part['output'] ?? array();
-				$type   = $part['type'] ?? '';
-				if ( 'tool-build_configurator_prefill' === $type && is_string( $output['summary'] ?? null ) ) {
-					$selected[] = mb_substr( trim( $output['summary'] ), 0, 200 );
-				}
-				if ( ! in_array( $type, array( 'tool-compare_ci_products', 'tool-search_ci_products', 'tool-match_bom_or_nameplate' ), true ) ) {
-					continue;
-				}
-				foreach ( $output['items'] ?? $output['models'] ?? array() as $item ) {
-					$model = trim( (string) ( $item['model'] ?? $item['sku'] ?? $item['title'] ?? '' ) );
-					if ( '' !== $model ) {
-						$selected[] = ( isset( $item['quantity'] ) ? (int) $item['quantity'] . ' × ' : '' ) . mb_substr( $model, 0, 100 );
-					}
-				}
-			}
-		}
-		return array_slice( array_unique( array_filter( $selected ) ), 0, 8 );
-	}
-
-	/**
 	 * Bind the native receipt to the confirmed tool, independently of the
 	 * rolling history limit or subsequent replies.
 	 *

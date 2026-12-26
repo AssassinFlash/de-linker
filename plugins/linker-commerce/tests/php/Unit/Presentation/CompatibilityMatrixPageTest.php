@@ -177,7 +177,9 @@ final class CompatibilityMatrixPageTest extends TestCase {
 		$this->assertSame( 2.0, $xpath->evaluate( 'count(' . $featured . '//tbody/tr)' ) );
 		$this->assertSame( 2.0, $xpath->evaluate( 'count(' . $featured . '//span[contains(@class,"lk-matrix-status")])' ) );
 		$this->assertStringNotContainsString( 'Battery B', (string) $xpath->evaluate( 'string(' . $featured . ')' ) );
-		$this->assertSame( '/media/inverter.webp', $xpath->evaluate( 'string(' . $featured . '//span[@class="lk-compat-thumb"]/img[@alt="" and @width="36" and @height="36" and @loading="lazy" and @decoding="async"]/@src)' ) );
+		$this->assertSame( '/media/inverter.webp', $xpath->evaluate( 'string(' . $featured . '//span[@class="lk-compat-thumb"]/img[@alt="Home inverter" and @width="36" and @height="36" and @loading="lazy" and @decoding="async"]/@src)' ) );
+		$logos = '//section[@id="manufacturer-matrices"]//article/h3/img';
+		$this->assertSame( $xpath->evaluate( 'count(' . $logos . ')' ), $xpath->evaluate( 'count(' . $logos . '[string-length(@alt) > 0])' ) );
 		$this->assertStringNotContainsString( '<img src=""', $html );
 		$this->assertSame( $url . '#page=7', $xpath->evaluate( 'string(' . $featured . '//a[@target="_blank"]/@href)' ) );
 		$this->assertStringContainsString( 'Controller', (string) $xpath->evaluate( 'string(' . $featured . '//details[contains(@class,"lk-matrix-cond")]/summary/span[@class="lk-cond-preview"][contains(.,"Controller")])' ) );

@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import cast
 
 from .canonical import Json, Object
-from .comparison_pv import is_known
+from .comparison_capacity import is_known
 from .energy_comparison import resolve_energy_comparison
 from .energy_inputs import storage_only_project
 from .errors import (

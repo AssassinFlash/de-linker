@@ -225,7 +225,19 @@ final class ProjectNotesTest extends TestCase {
 		$reader = WP_Mock::onFilter( 'linker_tools_planning_inquiry_handoff' )->with( null, $gone );
 		$this->assertInstanceOf( WP_Mock\Filter_Responder::class, $reader );
 		$reader->reply( new \WP_Error( 'linker_planner_handoff_not_found', '', array( 'status' => 404 ) ) );
-		$this->assertSame( array( 'old' ), DraftRecovery::review() );
+		$review = DraftRecovery::review();
+		$this->assertInstanceOf( DraftRecovery::class, $review );
+		$this->assertSame( array( 'old' ), $review->missing );
+		$this->assertSame(
+			array(
+				array(
+					'title'    => 'Installer project',
+					'revision' => 4,
+				),
+			),
+			$review->reports,
+			'Show each verified report once, even for two lines. Never show inaccessible or manual lines.'
+		);
 		$this->assertSame( array( $owned['id'] => DraftTransfer::native_context( $owned ) ), Context::active() );
 		$this->assertSame( $gone, $this->cart['old'][ DraftTransfer::LINE_META ] );
 	}

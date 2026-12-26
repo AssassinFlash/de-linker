@@ -255,8 +255,10 @@ final class OpenInquiryTest extends IntegrationTestCase {
 			}
 		);
 		// phpcs:enable WooCommerce.Commenting.CommentHooks.MissingHookComment
-		$missing = DraftRecovery::review();
-		$this->assertSame( $unavailable ? array( $linked ) : array(), $missing );
+		$review = DraftRecovery::review();
+		$this->assertInstanceOf( DraftRecovery::class, $review );
+		$this->assertSame( $unavailable ? array( $linked ) : array(), $review->missing );
+		$this->assertCount( $unavailable ? 1 : 2, $review->reports );
 		$request = wp_generate_uuid4();
 		$post    = array(
 			'name'                 => 'Maria Richter',
@@ -909,7 +911,7 @@ final class OpenInquiryTest extends IntegrationTestCase {
 		$this->as_user( $this->customer()->get_id() );
 		$unbound = $form->render();
 		$this->assertStringNotContainsString( 'Keep this reply with my project.', $unbound );
-		$this->assertStringNotContainsString( 'class="linker-inquiry-form"', $unbound );
+		$this->assertStringNotContainsString( 'class="linker-inquiry-form', $unbound );
 	}
 
 	/** A bound project may not fall back to today's cart in a non-enforcing receiver. */
@@ -1004,7 +1006,7 @@ final class OpenInquiryTest extends IntegrationTestCase {
 		$this->assertSame( 200, wp_remote_retrieve_response_code( $response ) );
 		$html = wp_remote_retrieve_body( $response );
 		$this->assertStringContainsString( '<title>' . $title . ' | Linker</title>', $html );
-		$this->assertSame( 1, preg_match( '/<form class="linker-inquiry-form".*?<\/form>/s', $html, $matches ) );
+		$this->assertSame( 1, preg_match( '/<form class="linker-inquiry-form(?:\s[^"]*)?".*?<\/form>/s', $html, $matches ) );
 		$form = $matches[0] ?? '';
 		$this->assertSame( 1, preg_match( '/<label[^>]*for="inquiry-message"[^>]*>(.*?)<textarea/s', $form, $field ) );
 		$this->assertSame( $message, trim( wp_strip_all_tags( $field[1] ?? '' ) ) );

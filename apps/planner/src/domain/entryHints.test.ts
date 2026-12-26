@@ -194,3 +194,66 @@ test("commercial links preserve the selected use and distinguish charging peaks 
 		);
 	}
 });
+
+test("homepage comparison carries a request without assuming a system or choosing a combined market", () => {
+	const fromHome = (code: string) => {
+		const hints = readEntryHints(
+			new URLSearchParams({ compare: "preliminary", home_selection: code }),
+		)!;
+		assert.equal(hints.invalid, false);
+		return entryInputs(hints, "", "");
+	};
+	const inputs = fromHome("residential.15-60.AT");
+	const brief = readBrief(inputs.brief);
+	assert.equal(brief.site.country_code, "AT");
+	assert.equal(brief.project_use, "residential");
+	assert.equal(brief.system_scope, null);
+	assert.equal(brief.project_note, "15 – 60 kWh");
+	assert.equal(inputs.equipment_setup, undefined);
+	assert.equal(
+		(inputs.country_rule_inputs as { basis: string }).basis,
+		"at_tor_typ_a_max_capacity",
+	);
+
+	const region = readBrief(fromHome("business.100-522.NL-BE").brief);
+	assert.equal(region.site.country_code, null);
+	assert.equal(region.project_use, "commercial");
+	assert.match(region.project_note, /100 – 522 kWh · NL \/ BE/);
+	assert.equal(
+		readBrief(fromHome("utility.1-5.DK").brief).project_note,
+		"Utility-scale storage · 1 – 5 MWh+",
+	);
+	const utility = readEntryHints(
+		new URLSearchParams(
+			"compare=preliminary&home_selection=utility.100-522.DK",
+		),
+		"Großspeicher",
+	)!;
+	const proposal = entryInputs(utility, "", "");
+	assert.equal(
+		readBrief(proposal.brief).project_note,
+		"Großspeicher · 100 – 522 kWh",
+	);
+	assert.equal(proposal.equipment_setup, undefined);
+});
+
+test("homepage choices never edit a saved project or insert arbitrary notes", () => {
+	const params = new URLSearchParams(
+		"compare=preliminary&home_selection=residential.15-60.AT",
+	);
+	params.set("project", "existing");
+	assert.equal(readEntryHints(params), null);
+	params.delete("project");
+	for (const value of [
+		"residential.15-60.ZZ",
+		"utility.text.DE",
+		"free text",
+	]) {
+		params.set("home_selection", value);
+		const hints = readEntryHints(params)!;
+		assert.equal(hints.invalid, true);
+		assert.equal(readBrief(entryInputs(hints, "", "").brief).project_note, "");
+	}
+	params.append("home_selection", "business.100-522.CH");
+	assert.equal(readEntryHints(params)?.invalid, true);
+});

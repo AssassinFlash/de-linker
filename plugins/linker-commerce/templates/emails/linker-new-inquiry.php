@@ -52,9 +52,11 @@ if ( array() !== $linker_assessment && empty( $linker_assessment['notification_o
 		echo '<p><strong>' . esc_html__( 'Jev initial assessment', 'linker-commerce' ) . ': ' . esc_html( \Linker\Commerce\Inquiry\Assessment\Result::label( (string) $linker_initial['label'] ) ) . '</strong><br />' . esc_html( \Linker\Commerce\Inquiry\Assessment\Result::explanation( $linker_initial ) ) . '</p>';
 	}
 }
-?>
-<p><a href="<?php echo esc_url( $order->get_edit_order_url() ); ?>"><?php esc_html_e( 'Open the inquiry', 'linker-commerce' ); ?></a></p>
-<?php
+\Linker\Commerce\Presentation\AccountLinks::email_button(
+	$order->get_edit_order_url(),
+	__( 'Open the inquiry', 'linker-commerce' )
+);
+
 // A contact message through Genie (#243) names its own door below, with its hand-off.
 $linker_handoff = $order->get_meta( \Linker\Commerce\Genie\Module::HANDOFF_META );
 if ( 'contact' === $order->get_meta( '_linker_inquiry_source' ) && ! is_array( $linker_handoff ) ) :
@@ -80,10 +82,22 @@ $linker_summary = $order->get_meta( \Linker\Commerce\Inquiry\Sender::SUMMARY_MET
 if ( is_array( $linker_summary ) ) {
 	wc_get_template( 'emails/linker-inquiry-summary.php', array( 'summary' => $linker_summary ), '', $email->template_base );
 }
-/**
- * This action is documented in woocommerce/templates/emails/customer-on-hold-order.php
- */
-do_action( 'woocommerce_email_order_details', $order, $sent_to_admin, $plain_text, $email );
+// A message-only contact has no products to tabulate. Preserve the native
+// before/after slots so planning reports and other references stay attached.
+$linker_message = trim( $order->get_customer_note() );
+if ( 'contact' === $order->get_meta( '_linker_inquiry_source' ) && '' !== $linker_message && ! $order->get_items() && ! is_array( $linker_handoff ) ) {
+	/** This action is documented in woocommerce/templates/emails/email-order-details.php */
+	do_action( 'woocommerce_email_before_order_table', $order, $sent_to_admin, $plain_text, $email );
+	?>
+	<h2 style="margin: 24px 0 8px;"><?php esc_html_e( 'Message', 'linker-commerce' ); ?></h2>
+	<p style="margin: 0 0 20px; padding: 16px; background-color: #f0f8f6; border-radius: 10px; color: #16332f; font-size: 16px; line-height: 24px; overflow-wrap: anywhere;"><?php echo nl2br( esc_html( $linker_message ) ); ?></p>
+	<?php
+	/** This action is documented in woocommerce/templates/emails/email-order-details.php */
+	do_action( 'woocommerce_email_after_order_table', $order, $sent_to_admin, $plain_text, $email );
+} else {
+	/** This action is documented in woocommerce/templates/emails/customer-on-hold-order.php */
+	do_action( 'woocommerce_email_order_details', $order, $sent_to_admin, $plain_text, $email );
+}
 /**
  * This action is documented in woocommerce/templates/emails/customer-on-hold-order.php
 */

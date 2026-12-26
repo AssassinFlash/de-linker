@@ -53,6 +53,11 @@ for (const locale of ['en', 'de'] as const) {
 				page.locator('.linker-inquiry-line input.qty')
 			).toHaveValue('3');
 			await expect(page).toHaveURL(base + request);
+			const scope = page.locator('.linker-inquiry-head p').first();
+			await expect(scope).toContainText('Genie');
+			await expect(scope).toContainText(
+				locale === 'en' ? 'original files' : 'Originaldateien'
+			);
 			const message = page.locator(
 				'.linker-inquiry-form [name="message"]'
 			);

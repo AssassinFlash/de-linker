@@ -139,6 +139,7 @@ final class ComparePageTest extends TestCase {
 			)
 		);
 		$this->plain_text();
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing( static fn( array $query, string $url ): string => $url . '?redirect_to=' . $query['redirect_to'] );
 		WP_Mock::userFunction( 'wp_strip_all_tags', array( 'return_arg' => 0 ) );
 		WP_Mock::userFunction( 'trailingslashit', array( 'return' => static fn ( string $value ): string => rtrim( $value, '/' ) . '/' ) );
 		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( $value ) => $value ) );
@@ -300,6 +301,7 @@ final class ComparePageTest extends TestCase {
 		$this->assertStringContainsString( 'https://wa.me/8613312892178?text=', $html );
 		$this->assertStringContainsString( 'Inverter 4107, Battery 1832', rawurldecode( $html ) );
 		$this->assertStringContainsString( 'data-compare-picker', $html );
+		$this->assertStringContainsString( 'data-linker-genie-open', $html );
 		$this->assertStringContainsString( 'data-compare-differences', $html );
 		$this->assertStringContainsString( 'data-compare-different="true"', $html );
 		$this->assertStringContainsString( 'data-compare-different="false"', $html );
@@ -308,6 +310,7 @@ final class ComparePageTest extends TestCase {
 		$this->assertStringContainsString( 'Battery 1832', $html );
 		$this->assertStringContainsString( 'SKU-4107', $html );
 		$this->assertStringContainsString( 'Net price after partner sign-in', $html );
+		$this->assertSame( 4, substr_count( $html, '?redirect_to=' . rawurlencode( self::PAGE_URL . '?ids=4107,1832' ) ) );
 		$this->assertStringContainsString( 'Project supply — lead time in quotation', $html );
 		$this->assertStringContainsString( 'Rated AC power (kW)', $html );
 		$this->assertStringContainsString( '10.0 kW', $html );
@@ -428,6 +431,9 @@ final class ComparePageTest extends TestCase {
 		self::assertSame( 5, preg_match_all( '/class="lk-cmp-load-btn" href="[^"]+\?ids=[0-9,]+" rel="nofollow"/', $html ) );
 		self::assertSame( 5, substr_count( $html, 'class="lk-cmp-load-btn" href="' . self::PAGE_URL . '?ids=' ) );
 		self::assertStringContainsString( 'data-compare-picker', $html );
+		self::assertStringContainsString( 'aria-describedby="compare-search-help"', $html );
+		self::assertStringContainsString( 'id="compare-search-help"', $html );
+		self::assertStringContainsString( '>Search by model, item number or power<', $html );
 		self::assertStringNotContainsString( 'linker-compare-empty', $html );
 	}
 
@@ -476,6 +482,7 @@ final class ComparePageTest extends TestCase {
 		$german = ( new ComparePage( $this->comparison() ) )->table();
 
 		$this->assertStringContainsString( 'Bemessungsleistung AC (kW)', $german );
+		$this->assertSame( 4, substr_count( $german, '?redirect_to=' . rawurlencode( self::PAGE_URL_DE . '?ids=4107,1832' ) ) );
 		$this->assertStringContainsString( 'Anwendung', $german );
 		$this->assertStringNotContainsString( 'Rated AC power (kW)', $german );
 		unset( $_GET['ids'] );

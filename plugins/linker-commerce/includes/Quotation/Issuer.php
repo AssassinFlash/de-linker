@@ -245,10 +245,14 @@ final class Issuer {
 		$order->update_meta_data( self::NUMBER_META, $number );
 		$order->update_meta_data( self::ISSUED_META, (string) $issued->getTimestamp() );
 		$order->update_meta_data( self::FILE_META, $file );
+		$terms = IssuedTerms::capture( $order, $number, (string) $issued->getTimestamp() );
+		$order->update_meta_data( IssuedTerms::META, $terms + Validity::capture( $issued ) );
 		/* translators: %s: Quotation number. */
 		$note = sprintf( __( 'Quotation %s issued.', 'linker-commerce' ), $number );
 		if ( Statuses::RECEIVED === $order->get_status() ) {
-			$order->update_status( Statuses::QUOTATION, $note );
+			if ( ! $order->update_status( Statuses::QUOTATION, $note ) ) {
+				throw new RuntimeException( __( 'Quotation issue could not be confirmed. Reload the inquiry before trying again.', 'linker-commerce' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaped on the order screen.
+			}
 		} else {
 			$order->save();
 			$order->add_order_note( $note );

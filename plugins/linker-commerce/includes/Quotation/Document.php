@@ -45,6 +45,26 @@ final class Document {
 	}
 
 	/**
+	 * Format the unit before discount, discount for all units, and net line amount.
+	 *
+	 * @param WC_Order              $order    Order supplying Woo's unit rounding.
+	 * @param WC_Order_Item_Product $item     Line being issued or its detached snapshot.
+	 * @param string                $currency Currency of the quotation.
+	 * @return array{unit:string, discount:string, total:string}
+	 */
+	public static function line_prices( WC_Order $order, WC_Order_Item_Product $item, string $currency ): array {
+		$format   = array( 'currency' => $currency );
+		$decimals = wc_get_price_decimals();
+		$total    = (float) $item->get_total();
+		$discount = round( (float) $item->get_subtotal(), $decimals ) - round( $total, $decimals );
+		return array(
+			'unit'     => wc_price( $order->get_item_subtotal( $item, false, true ), $format ),
+			'discount' => $discount > 0 ? wc_price( $discount, $format ) : '',
+			'total'    => wc_price( $total, $format ),
+		);
+	}
+
+	/**
 	 * The template data of a Quotation, in the current language.
 	 *
 	 * @param WC_Order          $order  Inquiry.
@@ -66,9 +86,7 @@ final class Document {
 				'name'     => $item->get_name(),
 				'sku'      => $product instanceof \WC_Product ? $product->get_sku() : '',
 				'quantity' => $item->get_quantity(),
-				'unit'     => wc_price( $order->get_item_subtotal( $item, false, true ), $currency ),
-				'total'    => wc_price( (float) $item->get_total(), $currency ),
-			);
+			) + self::line_prices( $order, $item, $currency['currency'] );
 		}
 		$fees     = array();
 		$shipping = array_filter( $order->get_shipping_methods(), static fn ( $method ): bool => 0.0 !== (float) $method->get_total() );
@@ -89,6 +107,7 @@ final class Document {
 		$address = $order->get_address( 'billing' );
 		unset( $address['first_name'], $address['last_name'], $address['company'], $address['email'], $address['phone'] );
 		$format = LocaleFormat::date_format();
+		$gross  = (float) $order->get_total();
 
 		return array(
 			'number'      => $number,
@@ -105,9 +124,9 @@ final class Document {
 			),
 			'lines'       => $lines,
 			'fees'        => $fees,
-			'subtotal'    => wc_price( (float) $order->get_subtotal(), $currency ),
+			'subtotal'    => wc_price( $gross - (float) $order->get_total_tax(), $currency ),
 			'taxes'       => $taxes,
-			'total'       => wc_price( (float) $order->get_total(), $currency ),
+			'total'       => wc_price( $gross, $currency ),
 		);
 	}
 }

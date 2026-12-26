@@ -26,7 +26,7 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +59,12 @@ UNREADABLE = 3
 class PdfRefused(ValueError):
     """The PDF was not read; the message is the reason code."""
 
+    def __init__(
+        self, reason: Literal["pdf_timeout", "unreadable_pdf", "pdf_failed"]
+    ) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
 
 @dataclass
 class Converted:
@@ -79,11 +85,20 @@ def convert(
     max_rendered: int,
     text_chars: int,
     model: str | None = None,
+    *,
+    shared: bool = False,
 ) -> Converted:
     """The PDF read in its own process, or `PdfRefused` saying why it was not."""
     try:
         done = subprocess.run(
-            [*COMMAND, str(max_pages), str(max_rendered), str(text_chars), model or ""],
+            [
+                *COMMAND,
+                str(max_pages),
+                str(max_rendered),
+                str(text_chars),
+                model or "",
+                "shared" if shared else "",
+            ],
             input=raw,
             capture_output=True,
             timeout=SECONDS,
@@ -168,7 +183,12 @@ def _clean(text: str) -> str:
 
 
 def _read(
-    raw: bytes, max_pages: int, max_rendered: int, text_chars: int, model: str | None
+    raw: bytes,
+    max_pages: int,
+    max_rendered: int,
+    text_chars: int,
+    model: str | None,
+    shared: bool = False,
 ) -> int:
     """The child's work: read `raw`, write the JSON answer; return the exit status."""
     import math
@@ -195,7 +215,7 @@ def _read(
             try:
                 textpage = page.get_textpage()
                 try:
-                    if model:
+                    if model or shared:
                         columns.extend(
                             (number, text)
                             for text in project(page, textpage, model, active_unclipped)
@@ -219,7 +239,7 @@ def _read(
                     answer["texts"][number] = text
             finally:
                 page.close()
-        if columns:
+        if columns or shared:
             # A scoped reading contains only the proved cells. The other pages
             # and their OCR must not become facts on this turn or later ones.
             answer.update(texts={}, renders=[], unread=[], beyond=None)
@@ -244,6 +264,7 @@ def main() -> int:
         max_rendered,
         text_chars,
         sys.argv[4] or None,
+        sys.argv[5:] == ["shared"],
     )
 
 

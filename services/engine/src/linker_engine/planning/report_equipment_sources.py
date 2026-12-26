@@ -8,7 +8,7 @@ from typing import cast
 from .assets import Assets
 from .canonical import Json, Object
 from .certificate_evidence import certificate_documents
-from .comparison_pv import is_known, roof_power
+from .comparison_capacity import project_capacity_source, roof_power
 from .equipment_candidate_choice import check_equipment_candidate
 from .equipment_candidate_store import EquipmentCandidateStore
 from .equipment_condition_inputs import validate_condition_inputs
@@ -104,15 +104,15 @@ def _candidate_demand(runs: ReportRuns, run: Run, use_wiring_check: bool) -> Non
                 "report roof differs from the comparison PV reference"
             )
         context = cast(Object, run.manifest["context"])
+        basis = run.result.get("pv_capacity_basis")
+        # Older comparisons derived capacity only when PVGIS was configured.
+        if basis is None and "pvgis_execution_keys" in cast(
+            Object, context["parameters"]
+        ):
+            basis = project_capacity_source(searched)
         if (
-            run.result.get("pv_capacity_basis") != "declared_hardware"
+            basis == "roof"
             and "resolved_inputs" in pinned_assets(run)
-            and "pvgis_execution_keys" in cast(Object, context["parameters"])
-            and isinstance(previous_brief, dict)
-            and previous_brief.get("system_scope") in ("new_pv_storage", "pv_only")
-            and not is_known(
-                searched.get("pvgis_reference_setup", searched.get("pvgis_reference"))
-            )
             and roof_power(searched) != roof_power(current)
         ):
             raise ReportInputsChanged(

@@ -1,7 +1,9 @@
 /** Guest sign-in surfaces also offer the native registration endpoint (#223). */
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
-import { instance, loginLink, wp } from '../lib/instance';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { instance, loginLink, REPO_ROOT, wp } from '../lib/instance';
+import { join } from 'node:path';
+import { register, signIn } from '../lib/issued-quotation';
 import { seedConsentCookies } from '../lib/consent';
 
 /** Dismiss the cookie banner when it covers the page. */
@@ -60,6 +62,43 @@ test.beforeEach(async ({ context }) => {
 for (const locale of ['en', 'de'] as const) {
 	const home = locale === 'de' ? '/de/' : '/';
 	const account = locale === 'de' ? '/de/mein-konto/' : '/my-account/';
+	const comparison =
+		locale === 'de' ? '/de/produkte-vergleichen/' : '/compare-products/';
+
+	/** The visible product and both account entries must agree after a model switch. */
+	async function cardDestination(card: Locator) {
+		const product = await card
+			.locator('[data-card-view]')
+			.evaluate((a: HTMLAnchorElement) => a.href);
+		const detail = locale === 'de' ? '/de/produkt/' : '/product/';
+		expect(product.startsWith(instance().url + detail)).toBe(true);
+		const signIn = new URL(
+			await card
+				.locator('[data-card-gate]')
+				.evaluate((a: HTMLAnchorElement) => a.href)
+		);
+		expect(signIn.pathname).toBe(account);
+		expect(signIn.searchParams.get('redirect_to')).toBe(product);
+		return product;
+	}
+
+	async function checkRegistrationReturn(page: Page, destination: string) {
+		const registration =
+			account + (locale === 'de' ? 'registrieren/' : 'register/');
+		const registerUrl = new URL(page.url());
+		expect(registerUrl.pathname).toBe(registration);
+		expect(registerUrl.searchParams.get('redirect_to')).toBe(destination);
+		await page
+			.locator(
+				'form[data-linker-register] a[href*="' + account + '"]:visible'
+			)
+			.first()
+			.click();
+		const loginUrl = new URL(page.url());
+		expect(loginUrl.pathname).toBe(account);
+		expect(loginUrl.searchParams.get('redirect_to')).toBe(destination);
+	}
+
 	for (const width of [1440, 390]) {
 		for (const surface of ['dock', 'workspace'] as const) {
 			test(`${locale}-${width}: Genie ${surface} has native guest entries`, async ({
@@ -121,13 +160,18 @@ for (const locale of ['en', 'de'] as const) {
 							(element) => element.shadowRoot?.mode
 						)
 					).toBe('open');
+					// The transcript uses the shell's warm background. The composer sits on a white footer.
 					await expect(shell).toHaveCSS(
 						'background-color',
-						'rgb(255, 255, 255)'
+						'rgb(246, 245, 240)'
 					);
 					await expect(shell.locator('.g-stream')).toHaveCSS(
 						'background-color',
-						'rgb(246, 245, 240)'
+						'rgba(0, 0, 0, 0)'
+					);
+					await expect(shell.locator('.g-foot')).toHaveCSS(
+						'background-color',
+						'rgb(255, 255, 255)'
 					);
 					const composer = shell.locator('.g-comp-in');
 					await composer.click();
@@ -169,14 +213,24 @@ for (const locale of ['en', 'de'] as const) {
 						site +
 						account +
 						(locale === 'de' ? 'registrieren/' : 'register/');
+					const resume =
+						surface === 'workspace'
+							? '?redirect_to=' + encodeURIComponent(workspace)
+							: '';
 					await expect(signIn).toHaveAttribute(
 						'href',
-						site + account
+						site + account + resume
 					);
-					await expect(create).toHaveAttribute('href', register);
+					await expect(create).toHaveAttribute(
+						'href',
+						register + resume
+					);
 					for (const link of [signIn, create]) {
 						await expect(link).toBeVisible();
-						await expect(link).toHaveCSS('color', 'rgb(6, 95, 70)');
+						await expect(link).toHaveCSS('color', 'rgb(7, 92, 71)');
+						expect(
+							(await link.boundingBox())!.height
+						).toBeGreaterThanOrEqual(44);
 					}
 					const urls = await help
 						.locator('a')
@@ -217,8 +271,10 @@ for (const locale of ['en', 'de'] as const) {
 					await expect(shell).toBeVisible();
 					await summary.click();
 					await create.click();
-					await expect(page).toHaveURL(register);
+					await expect(page).toHaveURL(register + resume);
 					await expect(page.locator('form.register')).toBeVisible();
+					if (surface === 'workspace')
+						await checkRegistrationReturn(page, workspace);
 				} finally {
 					if (id)
 						expect(
@@ -360,18 +416,28 @@ for (const locale of ['en', 'de'] as const) {
 				'.woocommerce-cart-form .linker-price-entries'
 			);
 			await expect(gates).toHaveCount(2);
+			const draft = new URL(page.url());
 			for (const gate of await gates.all()) {
-				await expect(
-					gate.locator('.linker-price-login')
-				).toHaveAttribute('href', instance().url + account);
-				await expect(
-					gate.locator('.linker-create-account')
-				).toHaveAttribute(
-					'href',
-					instance().url +
+				for (const [selector, endpoint] of [
+					['.linker-price-login', account],
+					[
+						'.linker-create-account',
 						account +
-						(locale === 'de' ? 'registrieren/' : 'register/')
-				);
+							(locale === 'de' ? 'registrieren/' : 'register/'),
+					],
+				] as const) {
+					const link = new URL(
+						await gate
+							.locator(selector)
+							.evaluate((el: HTMLAnchorElement) => el.href)
+					);
+					expect(link.origin + link.pathname).toBe(
+						instance().url + endpoint
+					);
+					expect(link.searchParams.get('redirect_to')).toBe(
+						draft.href
+					);
+				}
 			}
 			await expect(
 				page.locator('.linker-login-box .linker-create-account')
@@ -382,8 +448,7 @@ for (const locale of ['en', 'de'] as const) {
 					.outputPath(`filled-draft-${locale}-${width}.png`),
 				fullPage: true,
 			});
-			// The gate's own create-account link is a screen-reader/hidden
-			// entry in this design; the visible one lives in the login box.
+			// The separate login box still opens the general account flow.
 			await page
 				.locator('.linker-login-box .linker-create-account')
 				.click();
@@ -408,23 +473,28 @@ for (const locale of ['en', 'de'] as const) {
 				.locator('[data-linker-family-card]')
 				.filter({ has: page.locator('[data-linker-select-product]') })
 				.first();
-			const choice = card.locator('[data-linker-select-product]').last();
+			const initialId = await card.getAttribute('data-product-id');
+			const initial = await cardDestination(card);
+			const choice = card
+				.locator(
+					'[data-linker-select-product]:not([aria-current="true"])'
+				)
+				.last();
 			const selectedId = await choice.getAttribute(
 				'data-linker-select-product'
 			);
+			expect(selectedId).not.toBe(initialId);
 			if (!(await choice.isVisible())) {
 				await card.locator('.sf-card-pills-more > summary').click();
 			}
 			await choice.click();
 			await expect(card).toHaveAttribute('data-product-id', selectedId!);
+			const selected = await cardDestination(card);
+			expect(selected).not.toBe(initial);
 			await card
 				.locator('.sf-card-actions .linker-create-account')
 				.click();
-			await expect(page).toHaveURL(
-				instance().url +
-					account +
-					(locale === 'de' ? 'registrieren/' : 'register/')
-			);
+			await checkRegistrationReturn(page, selected);
 		});
 
 		for (const [surface, route, selector] of [
@@ -447,11 +517,7 @@ for (const locale of ['en', 'de'] as const) {
 					: '/product/saj-h2-10k-t3/',
 				'.pdp-price',
 			],
-			[
-				'compare',
-				home + 'compare-products/?ids=4107,4108',
-				'#linker-compare',
-			],
+			['compare', comparison + '?ids=4107,4108', '#linker-compare'],
 		]) {
 			test(`${locale}-${width}: ${surface} price prompt offers registration`, async ({
 				page,
@@ -479,12 +545,17 @@ for (const locale of ['en', 'de'] as const) {
 							)
 							.first();
 				await expect(create).toBeVisible();
+				let destination = instance().url + route;
 				if (surface === 'shop' || surface === 'category') {
+					const card = page
+						.locator('[data-linker-family-card]')
+						.filter({ has: create })
+						.first();
+					destination = await cardDestination(card);
 					// The card stacks its action rows; every visible row keeps
 					// the 44px control footprint (the whole stack is taller).
-					const rows = await page
+					const rows = await card
 						.locator('.sf-card-actions')
-						.first()
 						.evaluate((e) =>
 							Array.from(e.children)
 								.filter(
@@ -498,6 +569,24 @@ for (const locale of ['en', 'de'] as const) {
 					}
 				}
 				if (surface === 'compare') {
+					const signIn = page
+						.locator('.linker-comparison-signin')
+						.first();
+					const href = new URL(
+						(await signIn.getAttribute('href')) as string,
+						instance().url
+					);
+					expect(href.pathname).toBe(account);
+					expect(href.searchParams.get('redirect_to')).toBe(
+						instance().url + route
+					);
+					const row = await signIn.boundingBox();
+					const next = await create.boundingBox();
+					expect(row!.height).toBeGreaterThanOrEqual(44);
+					expect(next!.height).toBeGreaterThanOrEqual(44);
+					expect(
+						next!.y - row!.y - row!.height
+					).toBeGreaterThanOrEqual(6);
 					await expect(
 						page.locator('.linker-comparison-signin').first()
 					).toHaveText(locale === 'de' ? 'Anmelden' : 'Sign in');
@@ -508,30 +597,7 @@ for (const locale of ['en', 'de'] as const) {
 					).toBe(width);
 				}
 				await create.click();
-				const registration =
-					account + (locale === 'de' ? 'registrieren/' : 'register/');
-				if (surface !== 'product') {
-					await expect(page).toHaveURL(instance().url + registration);
-					return;
-				}
-				const registerUrl = new URL(page.url());
-				expect(registerUrl.pathname).toBe(registration);
-				expect(registerUrl.searchParams.get('redirect_to')).toBe(
-					instance().url + route
-				);
-				await page
-					.locator(
-						'form[data-linker-register] a[href*="' +
-							account +
-							'"]:visible'
-					)
-					.first()
-					.click();
-				const loginUrl = new URL(page.url());
-				expect(loginUrl.pathname).toBe(account);
-				expect(loginUrl.searchParams.get('redirect_to')).toBe(
-					instance().url + route
-				);
+				await checkRegistrationReturn(page, destination);
 				if (mobileProduct) {
 					await expect(
 						page.locator('a.linker-form-assistant')
@@ -547,11 +613,34 @@ for (const locale of ['en', 'de'] as const) {
 				page,
 			}) => {
 				await page.setViewportSize({ width, height: 900 });
-				await page.goto(
-					instance().url +
-						home +
-						'compare-products/?ids=4107,4108,4109,4106'
-				);
+				const shared =
+					instance().url + comparison + '?ids=4107,4108,4109,4106';
+				await page.goto(shared);
+				const actions = page.locator('.linker-compare-actions');
+				await expect(
+					actions.locator('[data-linker-genie-open]')
+				).toBeVisible();
+				await expect(page.locator('.linker-genie-open')).toBeHidden();
+				const buttons = await actions
+					.locator('a')
+					.evaluateAll((links) =>
+						links.map((link) =>
+							link.getBoundingClientRect().toJSON()
+						)
+					);
+				expect(buttons).toHaveLength(3);
+				for (const [index, button] of buttons.entries()) {
+					expect(button.height).toBeGreaterThanOrEqual(44);
+					if (index > 0) {
+						const previous = buttons[index - 1];
+						expect(
+							Math.max(
+								button.x - previous.right,
+								button.y - previous.bottom
+							)
+						).toBeGreaterThanOrEqual(8);
+					}
+				}
 				await expect(
 					page.locator('.linker-compare-column')
 				).toHaveCount(4);
@@ -573,11 +662,11 @@ for (const locale of ['en', 'de'] as const) {
 					.locator('#linker-compare .linker-create-account')
 					.last()
 					.click();
-				await expect(page).toHaveURL(
-					instance().url +
-						account +
-						(locale === 'de' ? 'registrieren/' : 'register/')
+				const signUp = new URL(page.url());
+				expect(signUp.pathname).toBe(
+					account + (locale === 'de' ? 'registrieren/' : 'register/')
 				);
+				expect(signUp.searchParams.get('redirect_to')).toBe(shared);
 			});
 		}
 
@@ -655,11 +744,12 @@ for (const locale of ['en', 'de'] as const) {
 						? '/de/proforma-anfrage/'
 						: '/proforma-request/')
 			);
+			const resume = '?redirect_to=' + encodeURIComponent(page.url());
 			await expect(page.locator('#inquiry-email')).toBeVisible();
 			await page.locator('.linker-inquiry-guest summary').click();
 			await expect(
 				page.locator('.linker-inquiry-guest a').first()
-			).toHaveAttribute('href', instance().url + account);
+			).toHaveAttribute('href', instance().url + account + resume);
 			const create = page.locator(
 				'.linker-inquiry-guest .linker-create-account'
 			);
@@ -678,7 +768,8 @@ for (const locale of ['en', 'de'] as const) {
 			await expect(page).toHaveURL(
 				instance().url +
 					account +
-					(locale === 'de' ? 'registrieren/' : 'register/')
+					(locale === 'de' ? 'registrieren/' : 'register/') +
+					resume
 			);
 		});
 		test(`${locale}-${width}: footer offers a direct registration entry`, async ({
@@ -736,15 +827,84 @@ for (const locale of ['en', 'de'] as const) {
 	}
 }
 
+for (const flow of ['login', 'register'] as const) {
+	test(`${flow} resumes only the unsent inquiry message on first arrival`, async ({
+		page,
+	}) => {
+		const email = 'e2e-resume-' + randomUUID() + '@example.test';
+		const password = 'Local!' + randomUUID();
+		const fixture = join(
+			REPO_ROOT,
+			'tests/e2e/fixtures/pending-account.php'
+		);
+		const url =
+			instance().url +
+			(flow === 'login' ? '/de/proforma-anfrage/' : '/proforma-request/');
+		const message = 'Please check this system. ' + randomUUID();
+		wp(['eval-file', fixture, 'setup', email]);
+		try {
+			if (flow === 'login') {
+				expect(
+					Number(
+						wp([
+							'eval',
+							`$id=wp_insert_user(['user_login'=>'${email}','user_email'=>'${email}','user_pass'=>'${password}','role'=>'customer']);if(is_wp_error($id))throw new RuntimeException('fixture customer');echo $id;`,
+						])
+					)
+				).toBeGreaterThan(0);
+			}
+			await page.setViewportSize({
+				width: flow === 'login' ? 390 : 1440,
+				height: 900,
+			});
+			await page.goto(url);
+			await rejectCookies(page);
+			await page.locator('#inquiry-email').fill('visitor@example.test');
+			const note = page.locator('#inquiry-message');
+			await note.fill(message);
+			const guest = page.locator('.linker-inquiry-guest');
+			await guest.locator('summary').click();
+			await guest
+				.locator(
+					flow === 'login'
+						? 'a:first-of-type'
+						: '.linker-create-account'
+				)
+				.first()
+				.click();
+			expect(new URL(page.url()).searchParams.get('redirect_to')).toBe(
+				url
+			);
+			expect(page.url()).not.toContain('visitor');
+			await expect(
+				page.locator('input[name=linker_inquiry_resume]')
+			).toHaveCount(1);
+			if (flow === 'login') await signIn(page, email, password);
+			else await register(page, email, password);
+			await expect(page).toHaveURL(url);
+			await expect(note).toHaveValue(message);
+			await expect(page.locator('#inquiry-email')).toHaveValue(email);
+			await page.reload();
+			await expect(note).toHaveValue('');
+			expect(
+				JSON.parse(wp(['eval-file', fixture, 'read'])).orders
+			).toHaveLength(0);
+		} finally {
+			wp(['eval-file', fixture, 'cleanup']);
+		}
+	});
+}
+
 test('a separate newly created account cannot read another account document or Genie inquiry', async ({
 	page,
 }) => {
 	const tag = 'g223_' + randomUUID().replaceAll('-', '').slice(0, 12);
+	const password = 'Local!' + randomUUID();
 	const fixture = JSON.parse(
 		wp([
 			'eval',
 			`add_filter( 'pre_wp_mail', '__return_true', 1 );
-			$a = wp_insert_user( [ 'user_login' => '${tag}_owner', 'user_email' => '${tag}-owner@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] );
+			$a = wp_insert_user( [ 'user_login' => '${tag}_owner', 'user_email' => '${tag}-owner@example.test', 'role' => 'customer', 'user_pass' => '${password}' ] );
 			$b = wp_insert_user( [ 'user_login' => '${tag}_other', 'user_email' => '${tag}-other@example.test', 'role' => 'customer', 'user_pass' => wp_generate_password() ] );
 			if ( is_wp_error( $a ) || is_wp_error( $b ) ) { throw new Exception( 'fixture account unavailable' ); }
 			$o = wc_create_order( [ 'customer_id' => $a ] );
@@ -760,10 +920,7 @@ test('a separate newly created account cannot read another account document or G
 		const guest = await openSession(page, () =>
 			page.goto(site + '/genie/')
 		);
-		const inquiryIds = async (expectOwner: boolean) => {
-			const current = await openSession(page, () =>
-				page.goto(site + '/genie/')
-			);
+		const inquiryIds = async (current: number, expectOwner: boolean) => {
 			if (expectOwner) expect(current).toBe(guest);
 			else expect(current).not.toBe(guest);
 			const help = page.locator('.g-help');
@@ -808,10 +965,26 @@ test('a separate newly created account cannot read another account document or G
 			};
 			return body.inquiries.map((inquiry) => inquiry.id);
 		};
-		await page.goto(loginLink(undefined, tag + '_owner'));
-		expect(await inquiryIds(true)).toContain(fixture.order);
+		await rejectCookies(page);
+		await page.locator('.g-help summary').click();
+		await page
+			.locator('.g-help')
+			.getByRole('link', { name: 'Sign in', exact: true })
+			.click();
+		await page.locator('#username').fill(tag + '-owner@example.test');
+		await page.locator('#password').fill(password);
+		const ownerSession = await openSession(page, () =>
+			page.locator('button[name=login]').click()
+		);
+		await expect(page).toHaveURL(site + '/genie/');
+		expect(await inquiryIds(ownerSession, true)).toContain(fixture.order);
 		await page.goto(loginLink(undefined, tag + '_other'));
-		expect(await inquiryIds(false)).not.toContain(fixture.order);
+		const otherSession = await openSession(page, () =>
+			page.goto(site + '/genie/')
+		);
+		expect(await inquiryIds(otherSession, false)).not.toContain(
+			fixture.order
+		);
 		expect((await page.goto(route))?.status()).toBe(403);
 		await expect(page.locator('.linker-create-account')).toHaveCount(0);
 	} finally {

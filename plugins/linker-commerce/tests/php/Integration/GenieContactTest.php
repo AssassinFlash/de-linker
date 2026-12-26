@@ -57,14 +57,13 @@ final class GenieContactTest extends IntegrationTestCase {
 	private const INTERNAL = 'sales@sunriverinverter.com';
 
 	/**
-	 * The limiters this test takes places of: the contact door's, and #246's
-	 * receipts (ReceiptLimit). Their rows are put back as they were.
+	 * The limiter this test takes place of is the contact door's. Its rows are
+	 * put back as they were.
 	 */
 	private const LIMITS = array(
 		// Linker\Tools\Genie\RateLimit::PREFIX . 'genie_contact': written out,
 		// because the unit run (no WordPress, no linker-tools) loads this class.
 		'linker_tools_limit_genie_contact',
-		\Linker\Commerce\Inquiry\RateLimit::PREFIX . 'public_receipts',
 	);
 
 	/**
@@ -342,6 +341,9 @@ final class GenieContactTest extends IntegrationTestCase {
 		$this->assertSame( $brief, $record->get_meta( Module::HANDOFF_META )['project_brief'] );
 		$this->assertStringContainsString( '100 kW / 215 kWh', $brief );
 		$this->assertStringContainsString( 'CHS2-100K', $brief );
+		$this->assertSame( array( 'CHS2-100K' ), $record->get_meta( Module::HANDOFF_META )['discussed_models'] );
+		$this->assertStringContainsString( __( 'Discussed with Genie', 'linker-commerce' ), $brief );
+		$this->assertStringContainsString( __( 'Solution draft', 'linker-commerce' ), $brief );
 		$this->assertStringContainsString( '2 × ' . $product->get_sku(), $brief );
 		$this->assertStringNotContainsString( 'Forged', $brief );
 		$this->assertStringNotContainsString( 'Barleben', $brief );
@@ -382,6 +384,7 @@ final class GenieContactTest extends IntegrationTestCase {
 		$team = $this->row_to( $rows, self::INTERNAL );
 		$this->assertStringContainsString( 'linker-genie-quality&conversation=' . $this->conversation, html_entity_decode( $team['body'] ) );
 		$this->assertStringContainsString( 'CHS2-100K', $team['body'] );
+		$this->assertStringContainsString( __( 'Discussed with Genie', 'linker-commerce' ), $team['body'] );
 		$receipt = $this->row_to( $rows, $guest );
 		$this->assertStringContainsString( '#' . $record->get_order_number(), $receipt['subject'] );
 		$this->assertStringNotContainsString( 'private=discard', $receipt['body'] );
@@ -770,7 +773,7 @@ final class GenieContactTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * The contact limits' rows as they are now (RateLimit::PREFIX).
+	 * The contact limiter rows as they are now.
 	 *
 	 * @return array<string, string> Value by option name.
 	 */

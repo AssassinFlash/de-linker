@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Account;
 
+use Linker\Commerce\Inquiry\AccountLink;
 use Linker\Commerce\Presentation\LoginGate;
 use Linker\Commerce\Registration\Approval;
 
@@ -26,9 +27,29 @@ final class AccountStatusNotice {
 		private readonly LoginGate $login = new LoginGate()
 	) {}
 
-	/** Show account status after the customer's selected Woo endpoint. */
+	/** Woo renders the selected view at priority 10. */
 	public function register(): void {
-		add_action( 'woocommerce_account_content', array( $this, 'render' ), 20 );
+		add_action( 'woocommerce_account_content', array( $this, 'before_content' ), 5 );
+		add_action( 'woocommerce_account_content', array( $this, 'after_content' ), 20 );
+	}
+
+	/** Show the review decision ahead of the overview's tools and lists. */
+	public function before_content(): void {
+		if ( $this->is_overview() ) {
+			$this->render();
+		}
+	}
+
+	/** Leave the requested order, form or guest receipt confirmation first. */
+	public function after_content(): void {
+		if ( ! $this->is_overview() ) {
+			$this->render();
+		}
+	}
+
+	/** A receipt can open a claim form on the account root itself. */
+	private function is_overview(): bool {
+		return ! is_wc_endpoint_url() && ! AccountLink::request_args();
 	}
 
 	/** A pending or restricted account reads its status alongside the normal endpoint content. */

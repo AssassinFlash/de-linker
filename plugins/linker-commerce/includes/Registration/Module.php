@@ -81,6 +81,10 @@ final class Module {
 		add_action( 'woocommerce_checkout_create_order', array( $this->vat_field, 'on_inquiry' ) );
 		add_action( 'woocommerce_before_customer_object_save', array( $this->vat_field, 'normalize' ) );
 
+		add_action( 'woocommerce_save_account_details_errors', array( $this->address, 'remember_profile' ), PHP_INT_MAX, 2 );
+		add_action( 'woocommerce_before_customer_object_save', array( $this->address, 'preserve_company_contact' ) );
+		add_filter( 'woocommerce_address_to_edit', array( $this->address, 'company_fields' ), 10, 2 );
+		add_action( 'woocommerce_after_save_address_validation', array( $this->address, 'validate_company' ), 10, 4 );
 		add_filter( 'option_woocommerce_default_country', array( $this->address, 'base_location' ) );
 		add_filter( 'woocommerce_get_country_locale', array( $this->address, 'country_locale' ) );
 

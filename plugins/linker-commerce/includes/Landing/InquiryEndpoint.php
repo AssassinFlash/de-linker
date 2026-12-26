@@ -10,7 +10,6 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Landing;
 
 use InvalidArgumentException;
-use Linker\Commerce\Account\PrivateFiles;
 use Linker\Commerce\Cache\DynamicHtml;
 use Linker\Commerce\Consent\BasicMode;
 use Linker\Commerce\Contact\SessionEndpoint;
@@ -35,6 +34,7 @@ final class InquiryEndpoint {
 	/** Attach the public intake on WordPress REST initialization. */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+		( new AttachmentReview() )->register();
 	}
 
 	/** Register the JSON and multipart submission route. */
@@ -264,11 +264,11 @@ final class InquiryEndpoint {
 	public function persist( array $row, ?array $upload, ?callable $inspect = null ): array {
 		global $wpdb;
 		$table    = $wpdb->prefix . 'linker_lp_inquiries';
-		$storage  = new PrivateFiles( 'linker-lp-attachments', dirname( rtrim( ABSPATH, '/\\' ) ) );
+		$storage  = InquiryUpload::storage();
 		$relative = '';
 		$id       = 0;
 		try {
-			return NativeTransaction::run(
+			$result = NativeTransaction::run(
 				static function () use ( $wpdb, $table, $row, $storage, $upload, &$relative, &$id, $inspect ): array {
 					for ( $attempt = 0; $attempt < 3; ++$attempt ) {
 						$row['reference_code'] = 'DLK-LP-' . str_replace( '-', '', Schema::day() ) . '-' . strtoupper( wp_generate_password( 4, false ) );
@@ -317,6 +317,27 @@ final class InquiryEndpoint {
 					);
 				}
 			);
+			/**
+			 * A committed landing intake enters the customer entity association ledger.
+			 *
+			 * @since 0.2.0
+			 */
+			try {
+				/** A committed intake is enriched outside the receipt transaction.
+				 *
+				 * @since 0.2.0
+				 */
+				do_action(
+					'linker_commerce_landing_inquiry_persisted',
+					$result['id'],
+					$row + array( 'user_id' => get_current_user_id() )
+				);
+			} catch ( \Throwable $error ) {
+				if ( function_exists( 'wc_get_logger' ) ) {
+					wc_get_logger()->error( 'Customer-domain enrichment was queued after the landing intake, but the queue failed: ' . $error->getMessage(), array( 'source' => 'linker-customer-domain' ) );
+				}
+			}
+			return $result;
 		} catch ( \Throwable $error ) {
 			if ( '' !== $relative ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Delete only a confirmed orphan after rollback; retain the file if commit status is unknown.
@@ -342,7 +363,7 @@ final class InquiryEndpoint {
 			$headers[] = 'Bcc: ' . $bcc;
 		}
 		$attribution = array_merge( Schema::TAGS, array( 'analytics_consented', 'ads_consented' ) );
-		$overview    = array( 'reference_code', 'created_at_gmt', 'surface', 'landing_path', 'source_slot', 'scale', 'country', 'name_company', 'work_email', 'attached_blueprint', 'notes', 'attachment_meta' );
+		$overview    = array( 'reference_code', 'created_at_gmt', 'surface', 'landing_path', 'source_slot', 'scale', 'country', 'name_company', 'work_email', 'notes' );
 		$body        = '';
 		foreach ( array(
 			'Project inquiry' => $overview,
@@ -354,6 +375,7 @@ final class InquiryEndpoint {
 			}
 			$body .= '</table>';
 		}
+		$body .= AttachmentReview::notice( $row );
 		// A queued native notification needs a signed producer. Bind its internal
 		// recipients, complete body and saved record to the ordinary mail budget.
 		return NativeOrigin::seal(

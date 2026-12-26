@@ -18,7 +18,7 @@ $linker_inq_email   = ( new Options() )->team_mailbox();
 $linker_inq_privacy = get_privacy_policy_url();
 ?>
 <dialog id="lk-direct-inquiry-dialog" class="lk-inq-dialog" aria-labelledby="lk-inq-title"
-	data-session-url="<?php echo esc_url( rest_url( SessionEndpoint::NAMESPACE . SessionEndpoint::ROUTE ) ); ?>"
+	data-session-url="<?php echo esc_url( rest_url( SessionEndpoint::REST_NAMESPACE . SessionEndpoint::ROUTE ) ); ?>"
 	data-submit-url="<?php echo esc_url( rest_url( SubmitEndpoint::NAMESPACE . SubmitEndpoint::ROUTE ) ); ?>"
 	<?php if ( is_user_logged_in() ) : ?>
 		data-account-session="<?php echo esc_url( admin_url( 'admin-ajax.php?action=rest-nonce' ) ); ?>"
@@ -28,7 +28,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 	data-submit-error="<?php esc_attr_e( 'We could not confirm receipt. Send again to check the same inquiry.', 'linker-commerce' ); ?>">
 	<template id="lk-direct-inquiry-template">
 		<header class="lk-inq-header">
-			<div class="lk-inq-header-lead"><img class="lk-inq-team-photo" src="<?php echo esc_url( plugins_url( 'assets/images/linker-project-desk-colleague.webp', dirname( __DIR__ ) . '/linker-commerce.php' ) ); ?>" alt="<?php esc_attr_e( 'Linker project engineering team in Germany', 'linker-commerce' ); ?>" width="72" height="54" decoding="async"><div><small><?php esc_html_e( 'Project desk', 'linker-commerce' ); ?></small>
+			<div class="lk-inq-header-lead"><img class="lk-inq-team-photo" src="<?php echo esc_url( plugins_url( 'assets/images/linker-project-desk-colleague.webp', dirname( __DIR__ ) . '/linker-commerce.php' ) ); ?>" alt="<?php esc_attr_e( 'Linker project engineering team in Germany', 'linker-commerce' ); ?>" width="72" height="54" loading="lazy" decoding="async"><div><small><?php esc_html_e( 'Project desk', 'linker-commerce' ); ?></small>
 				<p id="lk-inq-title"><?php esc_html_e( 'Request a 1-on-1 Project Quote', 'linker-commerce' ); ?></p>
 				<p><?php echo esc_html_x( 'We reply within one business day.', 'project desk subline', 'linker-commerce' ); ?></p></div></div>
 			<button type="button" class="lk-inq-close" data-inq-close aria-label="<?php esc_attr_e( 'Close', 'linker-commerce' ); ?>">×</button>
@@ -68,7 +68,7 @@ $linker_inq_privacy = get_privacy_policy_url();
 							</span>
 						</label>
 						<div class="lk-inq-error" data-inq-error hidden role="alert"><span></span>
-							<a href="<?php echo esc_url( PageUrls::page( 'contact' ) ); ?>"><?php esc_html_e( 'Open contact page', 'linker-commerce' ); ?></a>
+							<a class="min-h-11 py-3 font-semibold" href="<?php echo esc_url( PageUrls::page( 'contact' ) ); ?>"><?php esc_html_e( 'Open contact page', 'linker-commerce' ); ?></a>
 						</div>
 						<div class="lk-inq-actions">
 							<button type="submit" class="lk-inq-primary"><?php esc_html_e( 'Send inquiry →', 'linker-commerce' ); ?></button>
@@ -109,9 +109,12 @@ $linker_inq_privacy = get_privacy_policy_url();
 				</section>
 			</div>
 			<section class="lk-inq-receipt" data-inq-receipt hidden tabindex="-1" role="status">
-				<h3><?php esc_html_e( 'Inquiry received', 'linker-commerce' ); ?> <span data-inq-reference></span></h3>
+				<p class="lk-inq-receipt-title"><?php esc_html_e( 'Inquiry received', 'linker-commerce' ); ?> <span data-inq-reference></span></p>
 				<p data-inq-message></p>
-				<a class="lk-inq-wa" data-inq-continue href="<?php echo esc_url( ContactChannels::WHATSAPP_BASE ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Continue on WhatsApp ↗', 'linker-commerce' ); ?></a>
+				<div class="lk-inq-actions">
+					<a class="lk-inq-primary" data-inq-view hidden><?php esc_html_e( 'View inquiry', 'linker-commerce' ); ?></a>
+					<a class="lk-inq-wa" data-inq-continue href="<?php echo esc_url( ContactChannels::WHATSAPP_BASE ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Continue on WhatsApp ↗', 'linker-commerce' ); ?></a>
+				</div>
 			</section>
 			<div class="lk-inq-desks">
 				<div><strong><?php esc_html_e( 'Germany desk', 'linker-commerce' ); ?></strong>

@@ -313,7 +313,9 @@ for (const [locale, paths] of Object.entries(routes)) {
 			await models.locator('summary').click();
 			await expect(
 				models
-					.locator('li img[alt=""][loading="lazy"][decoding="async"]')
+					.locator(
+						'li img[alt]:not([alt=""])[loading="lazy"][decoding="async"]'
+					)
 					.first()
 			).toBeVisible();
 		});

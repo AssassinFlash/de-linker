@@ -10,14 +10,16 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Presentation;
 
 use Linker\Commerce\Account\DocumentDownload;
-use Linker\Commerce\Account\DesignProof;
+use Linker\Commerce\Account\SavedSolutionReview;
 use Linker\Commerce\Account\InquiryList;
+use Linker\Commerce\Account\InquirySearch;
 use Linker\Commerce\Account\SavedSolutions;
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Gating\PriceDisplay;
 use Linker\Commerce\Inquiry\Statuses;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Quotation\Issuer;
+use Linker\Commerce\Quotation\Validity;
 use Linker\Commerce\Vocabulary\LocaleFormat;
 use WC_Order;
 
@@ -162,7 +164,7 @@ final class AccountTemplates {
 					$content,
 					array(
 						'{{inquiry-search-url}}' => $this->url( array( 'endpoint' => 'orders' ) ),
-						'{{inquiry-number}}'     => esc_attr( $this->inquiry_number() ),
+						'{{inquiry-number}}'     => esc_attr( InquirySearch::number() ),
 						'{{order-notices}}'      => $order_notices,
 					)
 				);
@@ -194,8 +196,8 @@ final class AccountTemplates {
 				return esc_html__( 'Confirm inquiry', 'linker-commerce' );
 			}
 			$value = is_wc_endpoint_url() ? WC()->query->get_endpoint_title( WC()->query->get_current_endpoint() ) : __( 'Overview', 'linker-commerce' );
-			if ( is_wc_endpoint_url( 'orders' ) && in_array( $this->selected_status(), $this->statuses(), true ) ) {
-				$value .= ' · ' . wc_get_order_status_name( $this->selected_status() );
+			if ( is_wc_endpoint_url( 'orders' ) && in_array( InquirySearch::status(), InquirySearch::STATUSES, true ) ) {
+				$value .= ' · ' . InquirySearch::label( InquirySearch::status() );
 			}
 		} elseif ( 'open-url' === $key ) {
 			$value = add_query_arg( 'inquiry-status', 'open', wc_get_account_endpoint_url( 'orders' ) );
@@ -213,7 +215,7 @@ final class AccountTemplates {
 				$value = add_query_arg( array( 'saved_solution' => (int) $this->row['id'] ), $value );
 			}
 		} elseif ( in_array( $key, array( 'all-current', 'open-current' ), true ) ) {
-			$value = ( 'open-current' === $key ? $this->open_only() : '' === $this->selected_status() && '' === $this->inquiry_number() ) ? 'page' : 'false';
+			$value = ( 'open-current' === $key ? 'open' === InquirySearch::status() : '' === InquirySearch::status() && '' === InquirySearch::number() ) ? 'page' : 'false';
 		}
 		if ( in_array( $key, array( 'icon', 'total', 'items', 'nonce', 'remove-nonce', 'tiles', 'rows' ), true ) ) {
 			// 'icon' is fixed markup from nav_icon()/document_icon(), never request
@@ -249,7 +251,7 @@ final class AccountTemplates {
 				$order = $this->args['order'] ?? null;
 				// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Woo's per-order meta capability.
 				if ( $order instanceof WC_Order && current_user_can( 'view_order', $order->get_id() ) ) {
-					do_action( 'woocommerce_view_order', $order->get_id() ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound,WooCommerce.Commenting.CommentHooks -- Native hook documented in Woo account templates.
+					InquiryList::details( $order );
 				}
 				break;
 			case 'before-orders':
@@ -314,7 +316,7 @@ final class AccountTemplates {
 					continue;
 				}
 				$url = match ( $endpoint ) {
-					'edit-address'    => wc_get_endpoint_url( 'edit-address', 'billing', wc_get_page_permalink( 'myaccount' ) ),
+					'edit-address'    => AccountLinks::company_url(),
 					'customer-logout' => linker_commerce_logout_url(),
 					default           => wc_get_account_endpoint_url( $endpoint ),
 				};
@@ -392,20 +394,7 @@ final class AccountTemplates {
 	 * @param string $endpoint Endpoint.
 	 */
 	private function nav_icon( string $endpoint ): string {
-		$paths = array(
-			'dashboard'       => '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
-			'orders'          => '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
-			'saved-solutions' => '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
-			'documents'       => '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
-			'edit-address'    => '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
-			'edit-account'    => '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-			'customer-logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
-		);
-		$path  = $paths[ $endpoint ] ?? '<circle cx="12" cy="12" r="9"/>';
-		return sprintf(
-			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="linker-account-nav-icon" aria-hidden="true">%s</svg>',
-			$path // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the map above.
-		);
+		return AccountIcons::nav( $endpoint );
 	}
 
 	/**
@@ -488,7 +477,7 @@ final class AccountTemplates {
 			'overview'        => __( 'Overview', 'linker-commerce' ),
 			'inquiries'       => __( 'Inquiries', 'linker-commerce' ),
 			'find-inquiry'    => __( 'Find an inquiry', 'linker-commerce' ),
-			'inquiry-number'  => __( 'Inquiry number', 'linker-commerce' ),
+			'inquiry-number'  => __( 'Inquiry or quotation number', 'linker-commerce' ),
 			'no-match'        => __( 'No matching inquiries.', 'linker-commerce' ),
 			'all'             => __( 'All inquiries', 'linker-commerce' ),
 			'open'            => __( 'Open inquiries', 'linker-commerce' ),
@@ -573,7 +562,7 @@ final class AccountTemplates {
 						$html .= $this->fragment( 'inquiry-card', $this->order_row( $order ) );
 					}
 				}
-				return '' === $html ? $this->fragment( '' === $this->inquiry_number() ? 'empty-inquiries' : 'inquiry-no-results' ) : $html;
+				return '' === $html ? $this->fragment( '' === InquirySearch::number() ? 'empty-inquiries' : 'inquiry-no-results' ) : $html;
 			case 'summary':
 				$order = $this->args['order'] ?? null;
 				// phpcs:ignore WordPress.WP.Capabilities.Unknown -- Woo's per-order meta capability.
@@ -593,9 +582,11 @@ final class AccountTemplates {
 				return $this->fragment(
 					'quotation',
 					array(
-						'number' => InquiryList::quotation_number( $order ),
-						'url'    => $url,
-						'name'   => __( 'Quotation (PDF)', 'linker-commerce' ),
+						'number'   => InquiryList::quotation_number( $order ),
+						'validity' => Validity::label( $order ),
+						'expired'  => Validity::read( $order )?->expired() ? 'yes' : '',
+						'url'      => $url,
+						'name'     => __( 'Quotation (PDF)', 'linker-commerce' ),
 					)
 				);
 			case 'stages':
@@ -611,7 +602,11 @@ final class AccountTemplates {
 						'completed'         => $order->has_status( 'completed' ),
 						'cancelled'         => $order->has_status( 'cancelled' ),
 					);
-					foreach ( $this->statuses() as $status ) {
+					$stages  = InquirySearch::STATUSES;
+					if ( ! $order->get_items() && ! $reached[ Statuses::QUOTATION ] && ! $order->has_status( Statuses::QUOTATION ) ) {
+						$stages = array_diff( $stages, array( Statuses::QUOTATION ) );
+					}
+					foreach ( $stages as $status ) {
 						$current = $order->has_status( $status );
 						$html   .= $this->fragment(
 							'stage',
@@ -619,12 +614,15 @@ final class AccountTemplates {
 								'label'   => $current ? Statuses::customer_label( $order, wc_get_order_status_name( $status ) ) : wc_get_order_status_name( $status ),
 								'current' => $current ? 'step' : 'false',
 								'status'  => $status,
-								'state'   => $current ? 'now' : ( ( $reached[ $status ] ?? false ) ? 'done' : 'todo' ),
+								'state'   => $current ? 'now' : ( $reached[ $status ] ? 'done' : 'todo' ),
 							)
 						);
 					}
 				}
 				return $html;
+			case 'document-inquiry':
+				$inquiry = $this->row['inquiry'] ?? null;
+				return ! empty( $inquiry['url'] ) ? $this->fragment( 'action', array( 'kind' => $type ) + $inquiry ) : '';
 			case 'documents':
 				foreach ( $this->args['documents'] ?? array() as $document ) {
 					$html .= $this->fragment( 'document-row', $this->document_row( $document ) );
@@ -633,16 +631,15 @@ final class AccountTemplates {
 			case 'solutions':
 				$saved = $this->args['saved'] ?? null;
 				if ( $saved instanceof SavedSolutions ) {
-					$products = $this->legacy_products( (array) ( $this->args['solutions'] ?? array() ), $saved );
-					foreach ( $this->args['solutions'] ?? array() as $solution ) {
-						if ( get_current_user_id() !== (int) $solution->post_author ) {
-							continue;
-						}
-						$snapshot = $saved->snapshot( $solution->ID );
-						$can_add  = null !== $snapshot && 'genie' === ( $snapshot['kind'] ?? '' ) && DesignProof::can_revalidate( $snapshot );
+					$reviews  = SavedSolutionReview::for_customer( (array) ( $this->args['solutions'] ?? array() ), $saved );
+					$legacy   = array_filter( $reviews, static fn ( array $row ): bool => $row['legacy'] );
+					$products = $this->legacy_products( array_column( $legacy, 'solution' ), $saved );
+					foreach ( $reviews as $review ) {
+						$solution = $review['solution'];
+						$can_add  = $review['can_add'];
 						$items    = '';
-						foreach ( $saved->historical_items( $solution->ID ) as $item ) {
-							$current = null === $snapshot ? ( $products[ $item['product_id'] ] ?? array() ) : array();
+						foreach ( $review['items'] as $item ) {
+							$current = $review['legacy'] ? ( $products[ $item['product_id'] ] ?? array() ) : array();
 							$items  .= $this->fragment(
 								'product-line',
 								array(
@@ -717,13 +714,13 @@ final class AccountTemplates {
 		$customer = get_current_user_id();
 		$orders   = $this->overview_orders();
 		$tiles    = '';
-		foreach ( $this->statuses() as $status ) {
+		foreach ( InquirySearch::STATUSES as $status ) {
 			$of_status = array_values( array_filter( $orders, static fn ( WC_Order $order ): bool => $order->has_status( $status ) ) );
 			$tiles    .= $this->fragment(
 				'tile',
 				array(
 					'status' => $status,
-					'title'  => wc_get_order_status_name( $status ),
+					'title'  => InquirySearch::label( $status ),
 					'count'  => count( $of_status ),
 					'url'    => add_query_arg( array( 'inquiry-status' => $status ), wc_get_account_endpoint_url( 'orders' ) ),
 				)
@@ -765,9 +762,6 @@ final class AccountTemplates {
 	private function legacy_products( array $solutions, SavedSolutions $saved ): array {
 		$ids = array();
 		foreach ( $solutions as $solution ) {
-			if ( get_current_user_id() !== (int) $solution->post_author || null !== $saved->snapshot( $solution->ID ) ) {
-				continue;
-			}
 			foreach ( $saved->items( $solution->ID ) as $item ) {
 				$ids[ $item['product_id'] ] = true;
 			}
@@ -814,15 +808,6 @@ final class AccountTemplates {
 	}
 
 	/**
-	 * The four inquiry states, in the order the account reads them.
-	 *
-	 * @return list<string>
-	 */
-	private function statuses(): array {
-		return array( Statuses::RECEIVED, Statuses::QUOTATION, 'completed', 'cancelled' );
-	}
-
-	/**
 	 * The documents list the Documents page reads, so the dashboard's entry
 	 * and the page can never disagree about what a document is.
 	 */
@@ -837,53 +822,13 @@ final class AccountTemplates {
 	}
 
 	/**
-	 * The open tab changes only Woo's query, retaining its customer and paging.
+	 * Apply the buyer's filters to Woo's account query.
 	 *
-	 * @param array<string, mixed> $query Woo's account query.
-	 * @return array<string, mixed>
-	 */
-	/**
-	 * Adds the selected status to the query Woo runs, if there is a valid
-	 * selection; anything unselected or invalid leaves the query untouched.
-	 *
-	 * @param array<string, mixed> $query Query as passed to wc_get_orders().
+	 * @param array<string, mixed> $query Account orders query.
 	 * @return array<string, mixed>
 	 */
 	public function orders_query( array $query ): array {
-		$number = $this->inquiry_number();
-		if ( '' !== $number ) {
-			// The receipt's number is the native Woo order ID on this site.
-			// Woo translates post__in to its HPOS id filter and keeps customer scope.
-			$id                = ltrim( $number, '#' );
-			$query['post__in'] = array( ctype_digit( $id ) ? (int) $id : 0 );
-		}
-		if ( $this->open_only() ) {
-			$query['status'] = array( Statuses::RECEIVED, Statuses::QUOTATION );
-		} else {
-			$status = $this->selected_status();
-			if ( in_array( $status, $this->statuses(), true ) ) {
-				$query['status'] = array( $status );
-			}
-		}
-		return $query;
-	}
-
-	/** Customer-entered inquiry number from the receipt. */
-	private function inquiry_number(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only search.
-		return isset( $_GET['inquiry_number'] ) && is_string( $_GET['inquiry_number'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['inquiry_number'] ) ) ) : '';
-	}
-
-	/** Read-only list selection, never an action or a mutation. */
-	private function open_only(): bool {
-		return 'open' === $this->selected_status();
-	}
-
-	/** Validated selection shared by the heading, tabs, query and pagination. */
-	private function selected_status(): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filter.
-		$status = isset( $_GET['inquiry-status'] ) && is_string( $_GET['inquiry-status'] ) ? sanitize_key( wp_unslash( $_GET['inquiry-status'] ) ) : '';
-		return in_array( $status, array_merge( $this->statuses(), array( 'open' ) ), true ) ? $status : '';
+		return InquirySearch::filter( $query );
 	}
 
 	/**
@@ -892,8 +837,9 @@ final class AccountTemplates {
 	 * @param int $page Page number.
 	 */
 	private function page_url( int $page ): string {
-		$url = wc_get_endpoint_url( 'orders', (string) $page );
-		return '' === $this->selected_status() ? $url : add_query_arg( array( 'inquiry-status' => $this->selected_status() ), $url );
+		$url    = wc_get_endpoint_url( 'orders', (string) $page );
+		$status = InquirySearch::status();
+		return '' === $status ? $url : add_query_arg( array( 'inquiry-status' => $status ), $url );
 	}
 
 	/**
@@ -934,39 +880,22 @@ final class AccountTemplates {
 	 * @return array<string, mixed>
 	 */
 	private function order_row( WC_Order $order ): array {
-		$count = 0;
-		foreach ( $order->get_items() as $item ) {
-			$count += $item->get_quantity();
-		}
-			return array(
-				'order'            => $order,
-				'id'               => $order->get_id(),
-				'number'           => $order->get_order_number(),
-				'status'           => Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) ),
-				'status-slug'      => $order->get_status(),
-				'date'             => $order->get_date_created() ? wc_format_datetime( $order->get_date_created() ) : '',
-				'total'            => $this->prices->shows_order_total( $order ) ? $order->get_formatted_order_total() : '',
-				'url'              => $order->get_view_order_url(),
-				'items-summary'    => self::items_summary( $count ),
-				/* translators: %s: inquiry number. */
-				'view-aria'        => sprintf( __( 'View inquiry %s', 'linker-commerce' ), '#' . $order->get_order_number() ),
-				'quotation'        => InquiryList::has_quotation( $order ) ? '1' : '',
-				'quotation_number' => InquiryList::quotation_number( $order ),
-				'quotation_url'    => InquiryList::has_quotation( $order ) ? DocumentDownload::quotation_url( $order ) : '',
-			);
-	}
-
-	/**
-	 * How many products an inquiry holds, as the list reads it: "3 products",
-	 * "1 product".
-	 *
-	 * @param int $count The inquiry's product quantity.
-	 */
-	private static function items_summary( int $count ): string {
-		return sprintf(
-			/* translators: %s: number of products in the inquiry. */
-			_n( '%s product', '%s products', $count, 'linker-commerce' ),
-			number_format_i18n( $count )
+		return array(
+			'order'            => $order,
+			'id'               => $order->get_id(),
+			'number'           => $order->get_order_number(),
+			'status'           => Statuses::customer_label( $order, wc_get_order_status_name( $order->get_status() ) ),
+			'status-slug'      => $order->get_status(),
+			'date'             => $order->get_date_created() ? wc_format_datetime( $order->get_date_created() ) : '',
+			'total'            => $this->prices->formatted_total( $order ),
+			'url'              => $order->get_view_order_url(),
+			'items-summary'    => InquiryList::items_summary( $order ),
+			/* translators: %s: inquiry number. */
+			'view-aria'        => sprintf( __( 'View inquiry %s', 'linker-commerce' ), '#' . $order->get_order_number() ),
+			'quotation'        => InquiryList::has_quotation( $order ) ? '1' : '',
+			'validity'         => InquiryList::has_quotation( $order ) ? Validity::label( $order ) : '',
+			'quotation_number' => InquiryList::quotation_number( $order ),
+			'quotation_url'    => InquiryList::has_quotation( $order ) ? DocumentDownload::quotation_url( $order ) : '',
 		);
 	}
 
@@ -975,7 +904,7 @@ final class AccountTemplates {
 	 * carries. The Documents assembly reads the same rows for the Documents
 	 * page and for the overview's entry, so the two can never disagree.
 	 *
-	 * @param array{title: string, date: int, url: string, kind?: string} $document Document.
+	 * @param array{title: string, date: int, url: string, kind?: string, inquiry?: array{name: string, url: string}} $document Document.
 	 * @return array<string, mixed>
 	 */
 	private function document_row( array $document ): array {
@@ -991,14 +920,6 @@ final class AccountTemplates {
 	 * @param string $kind quotation or report.
 	 */
 	private static function document_icon( string $kind ): string {
-		$paths = array(
-			'quotation' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
-			'report'    => '<path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 15l3-3 2 2 3-4"/>',
-		);
-		$path  = $paths[ $kind ] ?? '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>';
-		return sprintf(
-			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>',
-			$path // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the map above.
-		);
+		return AccountIcons::document( $kind );
 	}
 }

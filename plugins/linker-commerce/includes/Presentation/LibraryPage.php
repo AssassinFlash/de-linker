@@ -312,8 +312,9 @@ final class LibraryPage {
 				$rows  .= '<span class="linker-library-qa-q">' . esc_html( $question['question'] ) . '</span>';
 				$rows  .= '</summary>';
 				$answer = $question['answer'];
-				if ( str_contains( $answer, '?intent=support"' ) ) {
-					$answer = str_replace( '?intent=support"', '?intent=support&amp;source=' . rawurlencode( (string) get_permalink() ) . '"', $answer );
+				if ( str_contains( $answer, TradeRules::SUPPORT_LINK ) ) {
+					$link   = '?intent=support&amp;source=' . rawurlencode( (string) get_permalink() ) . '&amp;document=' . rawurlencode( $question['question'] );
+					$answer = str_replace( TradeRules::SUPPORT_LINK, $link . '"', $answer );
 				}
 				$rows .= '<div class="linker-library-qa-a"><p>' . wp_kses_post( $answer ) . '</p></div>';
 				$rows .= '</details>';
@@ -536,13 +537,13 @@ final class LibraryPage {
 			$html  .= '<div class="lk-file-links"><a class="lk-toolkit-cta" href="' . esc_url( $card['url'] ) . '"' . $link . '>' . esc_html( $pdf ? __( 'Download PDF', 'linker-commerce' ) : __( 'Download CSV', 'linker-commerce' ) ) . '</a>';
 			$html  .= '<a href="' . esc_url( $card['alt_url'] ) . '" hreflang="' . esc_attr( $card['alt_lang'] ) . '"' . $link . '>' . esc_html( strtoupper( $card['alt_lang'] ) . ' ' . $format ) . ' ↗</a></div></article>';
 		}
-		$library_url  = PageUrls::root() . ( $de ? 'de/faq-dokumente/' : 'faq-download/' );
+		$library_path = $de ? 'de/faq-dokumente/' : 'faq-download/';
 		$contact_base = PageUrls::root() . ( $de ? 'de/kontakt/' : 'contact/' );
 		$handoff_url  = $contact_base . '?' . http_build_query(
 			array(
 				'intent'   => 'project',
-				'source'   => $library_url,
-				'document' => $de ? 'Projekterfassungsbogen / 15-Min-Lastgang' : 'Project Intake / 15-Min Load Profile',
+				'source'   => PageUrls::root() . $library_path,
+				'document' => \Linker\Commerce\Contact\SelectionContext::TOOLKIT_DOCUMENTS[ $library_path ],
 			),
 			'',
 			'&',

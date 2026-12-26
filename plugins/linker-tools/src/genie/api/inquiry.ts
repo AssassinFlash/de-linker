@@ -66,6 +66,8 @@ export interface InquiryState {
 	sent: SentInquiry | null;
 	/** The request page, in the card's language (prefilled draft and message). */
 	pageUrl: string;
+	/** Read-only prefill proof, separate from submission. */
+	prefillNonce?: string;
 }
 
 /** Why the inquiry did not go out; the card turns each into its sentence. */
@@ -187,6 +189,10 @@ export async function readInquiry(
 			summary: typeof body.summary === 'string' ? body.summary : '',
 			sent: sent( body.sent ),
 			pageUrl: typeof body.page_url === 'string' ? body.page_url : '',
+			prefillNonce:
+				typeof body.prefill_nonce === 'string'
+					? body.prefill_nonce
+					: '',
 		};
 	} catch {
 		return null;
@@ -316,4 +322,42 @@ function failure( status: number, code: unknown ): InquiryFailure {
 		return 'unavailable';
 	}
 	return 'retry';
+}
+
+/**
+ * Navigate to the native review without putting a draft in storage or the URL.
+ * There is no submission action, customer data, consent or chat attachment.
+ *
+ * @param state   The card whose draft the customer reviewed.
+ * @param message The customer's current text, including an explicit clear.
+ */
+export function openInquiryReview(
+	state: InquiryState,
+	message: string
+): boolean {
+	const url = new URL( state.pageUrl, window.location.href );
+	if ( ! state.prefillNonce || url.origin !== window.location.origin ) {
+		return false;
+	}
+	const form = document.createElement( 'form' );
+	form.method = 'post';
+	form.action = url.href;
+	form.hidden = true;
+	for ( const [ name, value ] of Object.entries( {
+		linker_genie_prefill_nonce: state.prefillNonce,
+		linker_genie_message: message,
+	} ) ) {
+		const input = document.createElement( 'input' );
+		input.type = 'hidden';
+		input.name = name;
+		input.value = value;
+		form.append( input );
+	}
+	document.body.append( form );
+	try {
+		form.submit();
+		return true;
+	} finally {
+		form.remove();
+	}
 }

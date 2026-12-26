@@ -96,6 +96,79 @@ def test_classifier_cannot_borrow_page_identity_for_an_unrelated_question(
     assert "/faq-download/" in parts[0]["text"]
 
 
+@pytest.mark.parametrize(
+    "lang,question,library",
+    [
+        (
+            "en",
+            "Which models have VDE-AR-N 4105 or VDE-AR-N 4110 grid certificates?",
+            "/faq-download/",
+        ),
+        (
+            "de",
+            "Für welche Modelle liegen Netzanschlusszertifikate nach VDE-AR-N 4105 "
+            "oder VDE-AR-N 4110 vor?",
+            "/de/faq-dokumente/",
+        ),
+    ],
+)
+def test_faq_grid_certificates_open_the_two_filtered_lists(
+    wp: WP, lang: str, question: str, library: str
+) -> None:
+    wp.context["page_context"] = {"type": "faq", "url": library}
+    doc = wp.manifest["documents"][0]
+    doc.update(type="certificate", title="VDE-AR-N 4105:2018-11", product_ids=[1])
+    wp.manifest["documents"].append(
+        dict(doc, document_id="mv", title="VDE-AR-N 4110 / 4120", product_ids=[2])
+    )
+    wp.manifest["products"][1]["documents"].append("mv")
+    frames = events(
+        TestClient(service.app).post(
+            URL, json=ask(question), headers=headers(locale=lang)
+        )
+    )
+    assert frames[-1]["type"] == "finish"
+    assert not any(frame["type"].startswith("tool-") for frame in frames)
+    text = "".join(f["delta"] for f in frames if f["type"] == "text-delta")
+    for standard, model in [("4105", "MODEL-1"), ("4110", "MODEL-2")]:
+        assert (
+            f"[VDE-AR-N {standard}]({library}?tab=documents&type=certificate&q={standard})"
+            in text
+        )
+        assert model in next(line for line in text.splitlines() if standard in line)
+        assert text.count(model) == 1
+    assert all(call.endswith(("/context", "/commit")) for call in wp.calls)
+
+
+def test_certificate_links_remain_when_no_example_can_be_shown(wp: WP) -> None:
+    doc = wp.manifest["documents"][0]
+    doc.update(type="certificate", title="VDE-AR-N 4105")
+    first, second = wp.manifest["products"]
+    first["published_locale_ids"] = [101]
+    second["documents"] = ["sheet", "other", "missing"]
+    wp.manifest["documents"].extend(
+        [
+            dict(doc, document_id="sheet", type="datasheet"),
+            dict(doc, document_id="other", title="Report 4105"),
+            dict(doc, document_id="missing", title=None),
+        ]
+    )
+    wp.manifest["products"].append(
+        dict(
+            first,
+            product_id=3,
+            model="[x](/contact/)",
+            published_locale_ids=[3],
+            locale_product_ids={"en": 3},
+        )
+    )
+    doc["product_ids"].append(3)
+    question = "Which models have VDE-AR-N 4105 or VDE-AR-N 4110 grid certificates?"
+    text = reply(wp, "en", question)[0]["text"]
+    assert "q=4105" in text and "q=4110" in text
+    assert "MODEL-" not in text and "/contact/" not in text
+
+
 @pytest.mark.parametrize("classified", [True, False])
 def test_unrecognized_question_is_passed_on_without_assuming_a_model(
     wp: WP, monkeypatch: pytest.MonkeyPatch, classified: bool
@@ -132,6 +205,8 @@ def test_unrecognized_question_is_passed_on_without_assuming_a_model(
         ("de", "Welche Nennleistung hat MODEL-2?"),
         ("en", "What is the AC output of MODEL-2?"),
         ("de", "Wie viele MPPT hat MODEL-2?"),
+        ("en", "Does MODEL-2 have a VDE-AR-N 4105 grid certificate?"),
+        ("de", "Liegt für MODEL-2 ein Netzanschlusszertifikat nach VDE-AR-N 4110 vor?"),
     ],
 )
 def test_model_named_in_a_question_beats_the_open_product(

@@ -18,6 +18,7 @@ import {
 	authoredDiscoveryInputs,
 	projectEquipmentScope,
 } from "../../domain/currentCalculation.ts";
+import { needsRoofExport } from "../../domain/roofExport.ts";
 import { useReportLogo } from "./ReportLogo.tsx";
 import type { ProjectEditor } from "./workbench.ts";
 import type { ProjectResults } from "./useProjectResults.ts";
@@ -211,6 +212,12 @@ export function useProposalPreparation(
 			}
 		}
 	}
+	const reviewPermissions = Boolean(
+		step === "review" &&
+		viewedReport === null &&
+		draft &&
+		needsRoofExport(draft.history.current),
+	);
 	const prepareReviewReport = useEffectEvent(() => {
 		void generate(branding.logo?.data ?? null);
 	});
@@ -221,6 +228,7 @@ export function useProposalPreparation(
 
 	useEffect(() => {
 		if (
+			reviewPermissions ||
 			step !== "review" ||
 			viewedReport !== null ||
 			!draft ||
@@ -244,6 +252,7 @@ export function useProposalPreparation(
 		reviewAttempt.current = reportLocale + ":" + reviewRevision;
 		prepareReviewReport();
 	}, [
+		reviewPermissions,
 		step,
 		viewedReport,
 		reviewRevision,
@@ -262,6 +271,13 @@ export function useProposalPreparation(
 		draft,
 	]);
 
-	return { generate, branding, reviewAttempt, reportLogo, noteOnlyRevision };
+	return {
+		reviewPermissions,
+		generate,
+		branding,
+		reviewAttempt,
+		reportLogo,
+		noteOnlyRevision,
+	};
 }
 export type ProposalPreparation = ReturnType<typeof useProposalPreparation>;

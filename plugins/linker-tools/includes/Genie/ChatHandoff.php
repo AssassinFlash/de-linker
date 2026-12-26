@@ -142,10 +142,11 @@ final class ChatHandoff {
 			// Earlier receipts kept their card IDs only in the private note.
 			$confirmation = $original['conversation']['confirmation'] ?? array_intersect_key( $note, $anchor );
 			if ( $confirmation === $anchor && array() === array_diff_assoc( $anchor, $note )
+				&& (int) $order->get_customer_id() === $customer['user_id']
 				&& ( $original['customer']['user_id'] ?? null ) === $customer['user_id']
 				&& ( $original['customer']['email'] ?? null ) === $email && strtolower( (string) $order->get_billing_email() ) === $email
 				&& ( $original['draft'] ?? null ) === $handoff['draft'] ) {
-				return self::received( $email, $order );
+				return self::received( $email, $order, (string) $request->get_param( 'locale' ) );
 			}
 			// The existing assessment and recipient are immutable. A fresh card or
 			// changed draft must never look like a newly accepted submission.
@@ -172,7 +173,8 @@ final class ChatHandoff {
 			return PublicationDependencies::refused();
 		}
 		$handoff['conversation']['confirmation'] = $anchor;
-		$handoff['selections']                   = ChatMessages::selections( $current );
+		$handoff['summary']                      = HandoffContext::questions( $current, $handoff['summary'] );
+		$handoff                                += HandoffContext::equipment( $current );
 		$handoff['transcript']                   = array_map(
 			static fn( array $message ): array => array(
 				'role' => $message['role'],
@@ -186,22 +188,24 @@ final class ChatHandoff {
 			return $order;
 		}
 		set_transient( $key, 1, MINUTE_IN_SECONDS );
-		return self::received( $email, $order );
+		return self::received( $email, $order, (string) $request->get_param( 'locale' ) );
 	}
 
 	/**
 	 * Report durable intake only. Actual delivery remains subject to native policy.
 	 *
-	 * @param string    $email Original recipient.
-	 * @param \WC_Order $order Native record.
+	 * @param string    $email  Original recipient.
+	 * @param \WC_Order $order  Native record.
+	 * @param string    $locale Current workspace language.
 	 */
-	private static function received( string $email, \WC_Order $order ): WP_REST_Response {
+	private static function received( string $email, \WC_Order $order, string $locale ): WP_REST_Response {
 		return SessionEndpoint::private_response(
 			array(
 				'ok'           => true,
 				'email'        => $email,
 				'order_number' => (string) $order->get_order_number(),
 				'status'       => 'received',
+				'url'          => ChatReceipts::url( $order, $locale ),
 			)
 		);
 	}

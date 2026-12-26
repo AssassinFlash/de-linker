@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Gating;
 
+use Linker\Commerce\Quotation\IssuedTerms;
 use WC_Order;
 use WC_Order_Item;
 use WC_Order_Item_Product;
@@ -98,6 +99,9 @@ final class PriceDisplay {
 	 */
 	public function empty_price_html( string $html, WC_Product $product ): string {
 		$reason = $this->state->reason( $product, CommerceState::CARD );
+		if ( CommerceState::LOGIN === $reason && 'related' === wc_get_loop_prop( 'name' ) ) {
+			return $this->label( $reason, true, $product->get_permalink() );
+		}
 		return null === $reason ? $html : $this->label( $reason );
 	}
 
@@ -113,6 +117,10 @@ final class PriceDisplay {
 			return $html;
 		}
 		$reason = $this->state->reason( $product, CommerceState::CARD );
+		if ( CommerceState::LOGIN === $reason && is_cart() ) {
+			$draft = wc_get_cart_url();
+			return $this->label( $reason, true, $draft );
+		}
 		return null === $reason ? $html : $this->label( $reason );
 	}
 
@@ -165,18 +173,17 @@ final class PriceDisplay {
 		if ( $item instanceof WC_Order_Item_Product && ! $this->state->visitor_sees_prices() ) {
 			return $this->label( $this->state->reason( is_string( $reason ) ? $reason : '', CommerceState::CARD ) ?? $this->state->visitor_reason(), false );
 		}
-		if ( ! $item instanceof WC_Order_Item_Product || ! is_string( $reason ) || '' === $reason || 0.0 !== (float) $item->get_total() ) {
+		if ( ! $item instanceof WC_Order_Item_Product || ! self::missing_line_price( $item ) ) {
 			return $subtotal;
 		}
-		$reason = $this->state->reason( $reason, CommerceState::CARD );
+		$reason = $this->state->reason( is_string( $reason ) ? $reason : '', CommerceState::CARD );
 		// Inquiry emails print this label too: no registration entry there.
 		return null === $reason ? $subtotal : $this->label( $reason, false );
 	}
 
 	/**
 	 * Keeps the reason a line was sent without a price out of the inquiry
-	 * screen's line details: it is bookkeeping for order_line_subtotal() and
-	 * has_unpriced_lines(), and staff see the missing price as the line's 0.
+	 * screen's line details. It only selects the customer-facing label.
 	 *
 	 * @param string[] $keys Item meta keys WooCommerce does not show.
 	 * @return string[]
@@ -187,13 +194,23 @@ final class PriceDisplay {
 	}
 
 	/**
+	 * A staff-added line has no checkout reason. The reason only determines
+	 * the label, never whether the product has a quotable net amount.
+	 *
+	 * @param WC_Order_Item_Product $item Inquiry product.
+	 */
+	private static function missing_line_price( WC_Order_Item_Product $item ): bool {
+		return (float) $item->get_total() <= 0.0;
+	}
+
+	/**
 	 * Whether an inquiry has lines that are still without a price.
 	 *
 	 * @param WC_Order $order Order.
 	 */
 	public function has_unpriced_lines( WC_Order $order ): bool {
 		foreach ( $order->get_items() as $item ) {
-			if ( $item instanceof WC_Order_Item_Product && '' !== $item->get_meta( self::ITEM_REASON_META ) && 0.0 === (float) $item->get_total() ) {
+			if ( $item instanceof WC_Order_Item_Product && self::missing_line_price( $item ) ) {
 				return true;
 			}
 		}
@@ -217,8 +234,33 @@ final class PriceDisplay {
 	 * @param WC_Order $order Inquiry.
 	 */
 	public function shows_order_total( WC_Order $order ): bool {
-		return $this->state->visitor_sees_prices() && 0 < $order->get_item_count()
-			&& ! $this->has_unpriced_lines( $order ) && 'contact' !== $order->get_meta( '_linker_inquiry_source' );
+		if ( ! $this->state->visitor_sees_prices() || 'contact' === $order->get_meta( '_linker_inquiry_source' ) ) {
+			return false;
+		}
+		$terms = IssuedTerms::read( $order );
+		return null === $terms ? 0 < $order->get_item_count() && ! $this->has_unpriced_lines( $order ) : ! empty( $terms );
+	}
+
+	/**
+	 * The account and inquiry ability must use the same revision and permission.
+	 *
+	 * @param WC_Order $order Inquiry.
+	 */
+	public function customer_total( WC_Order $order ): ?string {
+		return $this->shows_order_total( $order ) ? ( IssuedTerms::read( $order )['total'] ?? (string) $order->get_total() ) : null;
+	}
+
+	/**
+	 * Preserve Woo formatting on unsigned inquiries.
+	 *
+	 * @param WC_Order $order Inquiry.
+	 */
+	public function formatted_total( WC_Order $order ): string {
+		if ( ! $this->shows_order_total( $order ) ) {
+			return '';
+		}
+		$terms = IssuedTerms::read( $order );
+		return $terms ? wc_price( (float) $terms['total'], array( 'currency' => $terms['currency'] ) ) : $order->get_formatted_order_total();
 	}
 
 	/**
@@ -253,15 +295,18 @@ final class PriceDisplay {
 	 * @param bool   $with_create Add the registration entry (screen surfaces only:
 	 *                            the emails use this label too, and a new entry
 	 *                            there is not part of this ticket).
+	 * @param string $return_url  Selected related product or current draft for guest links.
 	 */
-	public function label( string $reason, bool $with_create = true ): string {
+	public function label( string $reason, bool $with_create = true, string $return_url = '' ): string {
 		if ( CommerceState::LOGIN === $reason ) {
+			$query   = '' !== $return_url ? array( 'redirect_to' => rawurlencode( $return_url ) ) : array();
+			$account = wc_get_page_permalink( 'myaccount' );
 			return strtr(
 				Tokens::read( dirname( __DIR__, 2 ) . '/content/livecanvas/account/price-gate.html' ),
 				array(
-					'{{signin-url}}' => esc_url( wc_get_page_permalink( 'myaccount' ) ),
+					'{{signin-url}}' => esc_url( $query ? add_query_arg( $query, $account ) : $account ),
 					'{{signin}}'     => $this->reason_text( $reason ),
-					'{{create}}'     => $with_create ? AccountLinks::create() : '',
+					'{{create}}'     => $with_create ? AccountLinks::registration( $query ) : '',
 				)
 			);
 		}

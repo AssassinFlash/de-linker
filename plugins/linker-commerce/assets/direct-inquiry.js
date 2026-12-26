@@ -23,7 +23,7 @@
 	function selectDraft(next) {
 		const key = JSON.stringify([
 			next.product_id || 0, next.sku || '', next.url || '', next.intent || '',
-			next.selection || null, next.product_id || next.sku || next.url ? '' : next.title,
+			next.selection || null, next.project || null, next.matrixNotes || '', next.product_id || next.sku || next.url ? '' : next.title,
 		]);
 		if (key === activeKey) return;
 		const message = form.elements.namedItem('message');
@@ -35,7 +35,22 @@
 		activeKey = key;
 		const draft = drafts.get(key);
 		drafts.delete(key);
-		message.value = draft?.message ?? '';
+		// The summary is displayed separately from the buyer's editable notes.
+		const defaults = template.content.querySelector('[name="message"]');
+		const limit = defaults.maxLength;
+		// Leave room for the buyer's own question below wrapped section names.
+		message.rows = defaults.rows + (next.matrixNotes ? Math.min(6, 2 * next.matrixNotes.split('\n').length) : 0);
+		if (limit > 0) message.maxLength = limit - (next.project ? next.title.length + 1 : 0);
+		for (const pill of all('[data-inq-scope]')) {
+			pill.hidden = Boolean(next.project) && /(?:kWh|MWh)/i.test(pill.textContent);
+		}
+		grid.querySelector('[data-inq-market]')?.remove();
+		if (next.project) {
+			const option = new Option(next.project.country);
+			option.dataset.inqMarket = '';
+			grid.prepend(option);
+		}
+		message.value = draft?.message ?? (next.surface === 'site-search' ? next.title : next.matrixNotes || '');
 		scope = draft?.scope ?? '';
 		quantity.value = draft?.quantity ?? quantity.options[0].value;
 		grid.value = draft?.grid ?? grid.options[0].value;
@@ -43,10 +58,63 @@
 		showScope();
 	}
 
-	function error(message) {
+	function error(message, previewNonce) {
 		const alert = find('[data-inq-error]');
+		const link = alert.querySelector('a');
 		alert.querySelector('span').textContent = message;
 		alert.hidden = !message;
+		// Until receipt is known, only the original request can safely be retried.
+		link.hidden = !message || Boolean(attempt);
+		link.onclick = null;
+		if (link.hidden) return;
+		const page = new URL(template.content.querySelector('[data-inq-error] a').getAttribute('href'), location.href);
+		if (page.origin !== location.origin) {
+			link.hidden = true;
+			return;
+		}
+		page.searchParams.set('intent', intent());
+		if (context.url) {
+			const source = new URL(context.url, location.href);
+			if (source.origin === location.origin) page.searchParams.set('source', source.origin + source.pathname);
+		}
+		page.hash = 'contact-form';
+		link.href = page.href;
+		if (previewNonce) link.onclick = event => {
+			if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			openContact(page, previewNonce);
+		};
+	}
+
+	function intent() {
+		return context.intent || (context.product_id ? 'product' : 'project');
+	}
+
+	// A private, read-only navigation. Never pass the submission identity or the buyer's consent.
+	function openContact(page, nonce) {
+		const current = fields();
+		const draft = document.createElement('form');
+		draft.method = 'post';
+		draft.action = page.href;
+		draft.hidden = true;
+		for (const [key, value] of Object.entries({
+			nonce,
+			message: current.message,
+			selection: current.linker_contact_selection,
+		})) {
+			if (value === undefined) continue;
+			const input = document.createElement('input');
+			input.type = 'hidden';
+			input.name = 'linker_contact_preview_' + key;
+			input.value = value;
+			draft.append(input);
+		}
+		document.body.append(draft);
+		try {
+			draft.submit();
+		} finally {
+			draft.remove();
+		}
 	}
 
 	async function issueSession() {
@@ -87,7 +155,7 @@
 
 	function updateWhatsApp() {
 		const preview = find('[data-inq-wa-preview]');
-		const item = context.sku ? context.title + ' (' + context.sku + ')' : context.title;
+		const item = context.project?.description ?? (context.sku ? context.title + ' (' + context.sku + ')' : context.title);
 		const quantity = find('[data-inq-qty]').value;
 		const market = find('[data-inq-grid]').value;
 		// The native picker owns the value. Its visible label can wrap a full
@@ -95,12 +163,16 @@
 		for (const label of all('[data-inq-picked]')) {
 			label.textContent = label.dataset.inqPicked === 'qty' ? quantity : market;
 		}
-		const message = [preview.dataset.greeting, item, quantity + ' · ' + market, preview.dataset.request].join('\n');
+		// Keep only unmodified, public lines the buyer has retained. Never copy private notes to chat.
+		const notes = form.elements.namedItem('message').value.split('\n');
+		const series = context.matrixNotes ? context.matrixNotes.split('\n').filter(line => notes.includes(line)) : [];
+		const message = [preview.dataset.greeting, item, ...series, quantity + ' · ' + market, preview.dataset.request].join('\n');
 		preview.textContent = message;
 		find('[data-inq-wa-launch]').href = dialog.dataset.whatsapp + '?text=' + encodeURIComponent(message);
 	}
 
 	function showTab(key, focus = false) {
+		if (key === 'wa') updateWhatsApp();
 		for (const tab of all('[data-inq-tab]')) {
 			const selected = tab.dataset.inqTab === key;
 			tab.setAttribute('aria-selected', String(selected));
@@ -134,13 +206,22 @@
 
 	function fields() {
 		const values = Object.fromEntries(new FormData(form));
+		if (context.project) values.message = context.title + '\n' + values.message;
 		values.lang = document.documentElement.lang.startsWith('de') ? 'de' : 'en';
-		values.intent = context.intent || (context.product_id ? 'product' : 'project');
+		values.intent = intent();
 		if (context.url) {
 			values.linker_contact_selection = JSON.stringify({ source: context.url, selection: context.selection || {} });
 			values.linker_contact_selection_include = '1';
 		}
 		return values;
+	}
+
+	function receiptLink(url) {
+		const link = find('[data-inq-view]');
+		if (!link) return;
+		link.hidden = typeof url !== 'string' || !url.startsWith(location.origin + '/');
+		if (link.hidden) link.removeAttribute('href');
+		else link.href = url;
 	}
 
 	function pending(owner) {
@@ -190,7 +271,7 @@
 					const marker = find('[data-linker-turnstile]');
 					if (marker) window.linkerTurnstile?.refresh(marker);
 				}
-				error(result.message || dialog.dataset.submitError);
+				error(result.message || dialog.dataset.submitError, result.previewNonce);
 				return;
 			}
 			completed = true;
@@ -198,6 +279,7 @@
 			find('[data-inq-reference]').textContent = result.orderNumber ? '#' + result.orderNumber : '';
 			find('[data-inq-message]').textContent = result.message;
 			find('[data-inq-continue]').href = result.whatsappUrl;
+			receiptLink(result.inquiryUrl);
 			find('[data-inq-editor]').hidden = true;
 			const receipt = find('[data-inq-receipt]');
 			receipt.hidden = false;
@@ -242,6 +324,9 @@
 		const trigger = event.target.closest?.('[data-linker-direct-inquiry]');
 		if (!trigger || event.defaultPrevented || event.button > 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 		const next = JSON.parse(trigger.dataset.linkerDirectInquiry || '{}');
+		if (['compatibility', 'dock', 'mobile-bar', 'advisor'].includes(next.surface)) {
+			next.matrixNotes = document.getElementById('linker-compatibility-matrix')?.dataset.inquiryNotes;
+		}
 		event.preventDefault();
 		opener = trigger.closest('.tv-mobile-navigation') ? document.getElementById('tv-mobile-toggle')
 			: trigger.closest('.lk-proactive-advisor') ? document.querySelector('.lk-glass-dock .lk-quote-pill') : trigger;
@@ -262,14 +347,15 @@
 			context = { ...next, title: next.title || document.querySelector('main h1, h1')?.textContent.trim() || document.title };
 			find('[data-inq-ctx-title]').textContent = context.title;
 			const badge = find('[data-inq-ctx-sku]');
-			badge.textContent = context.sku || template.content.querySelector('[data-inq-ctx-sku]').textContent;
+			badge.textContent = context.sku || context.label || template.content.querySelector('[data-inq-ctx-sku]').textContent;
 			const summary = find('.lk-inq-ctx');
 			summary.querySelector('img')?.remove();
 			error('');
 		}
 		find('[data-inq-editor]').hidden = false;
 		find('[data-inq-receipt]').hidden = true;
-		updateWhatsApp();
+		receiptLink();
+		if (attempt || next.tab !== 'wa') updateWhatsApp();
 		if (!dialog.open) {
 			dialog.showModal();
 			const body = find('.lk-inq-body');

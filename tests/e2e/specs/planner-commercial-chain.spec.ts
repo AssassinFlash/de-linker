@@ -67,8 +67,10 @@ async function sizeStorage(
 	await form
 		.locator('textarea[name=load_profile_rights]')
 		.fill('Generated for this local regression.');
-	await form.getByLabel('Timestamp column', { exact: true }).fill('Time');
-	await form.getByLabel('Value column', { exact: true }).fill('Load');
+	await form
+		.getByLabel('Timestamp column', { exact: true })
+		.selectOption('Time');
+	await form.getByLabel('Value column', { exact: true }).selectOption('Load');
 	await form
 		.getByLabel('Value meaning and unit', { exact: true })
 		.selectOption('interval_average_kw');

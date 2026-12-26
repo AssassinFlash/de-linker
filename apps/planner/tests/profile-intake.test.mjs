@@ -648,6 +648,27 @@ test("a new file needs explicit mapping and provenance, and closing is guarded u
 	assert.equal(fixture.attachments.length, 0);
 });
 
+test("a delimiter change requires a fresh preview and new column choices before upload", async (t) => {
+	const fixture = await prepareFile(t);
+	await choose("Column delimiter", ",");
+	assert.equal(field("Timestamp column"), undefined);
+	assert.equal(button("Import and review data"), undefined);
+	await choose("Column delimiter", ";");
+	await act(async () => button("Preview columns").click());
+	await until(() => field("Timestamp column"));
+	assert.equal(field("Timestamp column").value, "");
+	assert.equal(field("Value column").value, "");
+	assert.equal(field("Source label").value, "Synthetic new file");
+	assert.equal(button("Import and review data").disabled, true);
+	assert.deepEqual(fixture.uploads, []);
+	await choose("Timestamp column", "time");
+	await choose("Value column", "power");
+	await until(() => !button("Import and review data").disabled);
+	await act(async () => button("Import and review data").click());
+	await until(() => button("Use this profile in the open draft"));
+	assert.deepEqual(JSON.parse(fixture.uploads[0]).mapping, mapping);
+});
+
 test("close and reload are guarded while selected file bytes are still being read", async (t) => {
 	const fixture = await rig(t),
 		gate = deferred();

@@ -31,7 +31,7 @@ $linker_page_title   = (string) ( $linker_page['title'] ?? '' );
 	</tr>
 	<?php if ( ! empty( $handoff['selections'] ) ) : ?>
 		<tr>
-			<th class="td" scope="row" style="text-align: left;"><?php esc_html_e( 'Product selection', 'linker-commerce' ); ?></th>
+			<th class="td" scope="row" style="text-align: left;"><?php esc_html_e( 'Discussed with Genie', 'linker-commerce' ); ?></th>
 			<td class="td" style="text-align: left;"><?php echo esc_html( implode( ', ', $handoff['selections'] ) ); ?></td>
 		</tr>
 	<?php endif; ?>

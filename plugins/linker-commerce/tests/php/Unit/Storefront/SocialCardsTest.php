@@ -165,6 +165,80 @@ final class SocialCardsTest extends TestCase {
 		}
 	}
 
+	/**
+	 * The front page mirrors the active search title and description into its social tags.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_front_page_copy_mirrors_active_search_title_and_description(): void {
+		$is_front_page = true;
+		$filter        = '';
+		$title         = 'Linker &amp; Energy – Hybrid Inverters';
+		$description   = '&quot;Storage&quot; &amp; PV systems for installers';
+		WP_Mock::userFunction( 'is_front_page' )->andReturnUsing(
+			static function () use ( &$is_front_page ): bool {
+				return $is_front_page;
+			}
+		);
+		WP_Mock::userFunction( 'current_filter' )->andReturnUsing(
+			static function () use ( &$filter ): string {
+				return $filter;
+			}
+		);
+		WP_Mock::userFunction( 'seopress_titles_the_title' )->andReturnUsing(
+			static function () use ( &$title ): string {
+				return $title;
+			}
+		);
+		WP_Mock::userFunction( 'seopress_titles_the_description_content' )->andReturnUsing(
+			static function () use ( &$description ): string {
+				return $description;
+			}
+		);
+		$cards = new SocialCards();
+
+		$filter = 'seopress_social_og_title';
+		$this->assertSame( 'Raw title', $cards->front_page_copy( 'Raw title' ) );
+
+		$cases = array(
+			array( 'seopress_social_og_title', '<meta property="og:title" content="Stale title">', 'property', 'og:title', 'Linker & Energy – Hybrid Inverters' ),
+			array( 'seopress_social_twitter_card_title', '<meta name="twitter:title" content="Stale title">', 'name', 'twitter:title', 'Linker & Energy – Hybrid Inverters' ),
+			array( 'seopress_social_og_desc', '<meta property="og:description" content="Stale description">', 'property', 'og:description', '"Storage" & PV systems for installers' ),
+			array( 'seopress_social_twitter_card_desc', '<meta name="twitter:description" content="Stale description">', 'name', 'twitter:description', '"Storage" & PV systems for installers' ),
+		);
+		foreach ( $cases as $case ) {
+			list( $filter, $input, $attr, $expected_name, $expected_content ) = $case;
+			$tag = $cards->front_page_copy( $input );
+			$doc = new \DOMDocument();
+			$doc->loadHTML( '<meta charset="utf-8">' . $tag );
+			$meta = $doc->getElementsByTagName( 'meta' )->item( 1 );
+			$this->assertInstanceOf( \DOMElement::class, $meta );
+			$this->assertSame( $expected_name, $meta->getAttribute( $attr ) );
+			$this->assertSame( $expected_content, $meta->getAttribute( 'content' ) );
+		}
+
+		$is_front_page = false;
+		$filter        = 'seopress_social_og_title';
+		$this->assertSame(
+			'<meta property="og:title" content="Stale title">',
+			$cards->front_page_copy( '<meta property="og:title" content="Stale title">' )
+		);
+
+		$is_front_page = true;
+		$title         = '';
+		$description   = '   ';
+		$this->assertSame(
+			'<meta property="og:title" content="Stale title">',
+			$cards->front_page_copy( '<meta property="og:title" content="Stale title">' )
+		);
+		$filter = 'seopress_social_og_desc';
+		$this->assertSame(
+			'<meta property="og:description" content="Stale description">',
+			$cards->front_page_copy( '<meta property="og:description" content="Stale description">' )
+		);
+	}
+
 	/** Meta reads its verification tag from the front page head. */
 	public function test_front_page_outputs_domain_verification(): void {
 		WP_Mock::userFunction( 'is_front_page' )->andReturn( true );

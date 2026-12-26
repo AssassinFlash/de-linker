@@ -312,6 +312,7 @@ final class ReadSolutionTest extends TestCase {
 			(object) array(
 				'ID'          => $id,
 				'post_type'   => SavedSolutions::POST_TYPE,
+				'post_status' => 'private',
 				'post_author' => (string) $owner,
 			)
 		);

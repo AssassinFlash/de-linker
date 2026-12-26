@@ -12,10 +12,8 @@ namespace Linker\Commerce\Tests\Integration;
 use Linker\Commerce\Products\SearchScope;
 
 /**
- * An unspecified `?s=` search returns blog posts of the current language and
- * nothing else. Products stay in the catalogue search. English and German are
- * both covered: Polylang filters the same scoped query by language
- * (2026-10-14 live recheck, families 17 and 23).
+ * The public search includes pages and products. The journal's explicit
+ * post search returns only articles in the requested language.
  *
  * @covers \Linker\Commerce\Products\SearchScope
  */
@@ -41,7 +39,7 @@ final class SearchScopeTest extends IntegrationTestCase {
 	 * English and German searches each return that language's post and neither
 	 * returns the product, the page, or the other language's post.
 	 */
-	public function test_implicit_search_returns_posts_in_each_language(): void {
+	public function test_journal_search_returns_posts_in_each_language(): void {
 		if ( ! $this->languages_ready() ) {
 			$this->markTestSkipped( 'Polylang has no en/de languages; run wp linker-i18n setup on the instance.' );
 		}
@@ -74,11 +72,11 @@ final class SearchScopeTest extends IntegrationTestCase {
 		$this->assertNotContains( $german, $english_hits, 'The English search does not include the German article.' );
 		$this->assertContains( $german, $german_hits, 'The German search includes the German article.' );
 		$this->assertNotContains( $english, $german_hits, 'The German search does not include the English article.' );
-		$this->assertNotContains( $product, $english_hits, 'A product never enters the implicit search.' );
+		$this->assertNotContains( $product, $english_hits, 'A product never enters the journal search.' );
 		$this->assertNotContains( $product, $german_hits, 'A product never enters the German search either.' );
 		$this->assertNotContains( $german_product, $english_hits, 'The German product never enters the English search.' );
 		$this->assertNotContains( $german_product, $german_hits, 'The German product never enters the German search.' );
-		$this->assertNotContains( $page, $english_hits, 'A page never enters the implicit search.' );
+		$this->assertNotContains( $page, $english_hits, 'A page never enters the journal search.' );
 		$this->assertNotContains( $page, $german_hits, 'A page never enters the German search.' );
 		// found_posts is the whole result set, not just the first page: the
 		// live defect (families 17 and 23) paginated the leaked products onto
@@ -112,12 +110,13 @@ final class SearchScopeTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * The registered hook is SearchScope, and the constant no longer names product.
+	 * The public search registers its scope and ranks products by rated power.
 	 */
-	public function test_scope_is_registered_as_posts_only(): void {
-		$this->assertGreaterThan( 0, has_action( 'pre_get_posts', array( $this->scope(), 'scope' ) ), 'SearchScope is registered on the instance.' );
-		$this->assertSame( array( 'post' ), SearchScope::POST_TYPES, 'The constant itself no longer names product.' );
-		$this->assertNotContains( 'product', SearchScope::POST_TYPES );
+	public function test_public_search_registers_scope_and_relevance(): void {
+		$scope = $this->scope();
+		$this->assertGreaterThan( 0, has_action( 'pre_get_posts', array( $scope, 'scope' ) ) );
+		$this->assertGreaterThan( 0, has_filter( 'posts_search_orderby', array( $scope, 'rank_power_matches' ) ) );
+		$this->assertSame( array( 'post', 'page', 'product' ), SearchScope::POST_TYPES );
 	}
 
 	/**
@@ -160,10 +159,7 @@ final class SearchScopeTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * The main search of one language, as the results page runs it: no
-	 * post_type in the request, so SearchScope decides. SearchScope only
-	 * rewrites the main query (`$wp_the_query`), so this goes through
-	 * `WP::query_posts()`, which is what `?s=` runs.
+	 * The journal submits post_type=post to the main search.
 	 *
 	 * @param string $language Polylang language slug.
 	 * @return array{0: list<int>, 1: int} The page's post IDs and the query's found_posts total.
@@ -171,7 +167,9 @@ final class SearchScopeTest extends IntegrationTestCase {
 	private function search( string $language ): array {
 		$this->as_language( $language );
 		$GLOBALS['wp']->query_vars = array(
-			's' => $this->token,
+			's'         => $this->token,
+			'post_type' => 'post',
+			'lang'      => $language,
 		);
 		$GLOBALS['wp']->query_posts();
 		$query = $GLOBALS['wp_query'];

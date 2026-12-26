@@ -12,6 +12,8 @@ namespace Linker\Commerce\Tests\Unit\Contact;
 use Linker\Commerce\Contact\Form;
 use Linker\Commerce\Contact\Submission;
 use Linker\Commerce\Tests\TestCase;
+use Mockery;
+use WC_Order;
 use WP_Mock;
 
 /**
@@ -125,6 +127,81 @@ final class FormTest extends TestCase {
 		}
 	}
 
+	/** On an owned follow-up only the buyer can choose between two different addresses. */
+	public function test_follow_up_does_not_silently_reuse_a_different_address(): void {
+		$this->plain_text();
+		$this->form_environment();
+		$this->english_site();
+		$_GET  = array(
+			'regarding' => '27',
+			'intent'    => 'support',
+		);
+		$order = Mockery::mock( WC_Order::class );
+		$order->allows( 'get_id' )->andReturn( 27 );
+		$order->allows( 'get_order_number' )->andReturn( '27' );
+		$order->allows( 'get_view_order_url' )->andReturn( 'http://site/my-account/view-order/27/' );
+		$order->allows( 'get_customer_id' )->andReturn( 5 );
+		$order->allows( 'get_status' )->andReturn( 'inquiry-received' );
+		$order->allows( 'get_meta' )->andReturnUsing( static fn ( string $key ): string => '_linker_inquiry_source' === $key ? 'contact' : '' );
+		$order->allows( 'get_formatted_billing_full_name' )->andReturn( 'Alex Project' );
+		$order->allows( 'get_billing_email' )->andReturn( 'project@solar.example', 'Billing@solar.example' );
+		$order->allows( 'get_billing_company' )->andReturn( 'Original GmbH' );
+		WP_Mock::userFunction( 'wc_get_order' )->with( 27 )->andReturn( $order );
+		WP_Mock::userFunction( 'wp_nonce_field' )->with( Form::NONCE_ACTION . ':27', Form::NONCE_FIELD, false, false )->andReturn( '<input type="hidden" value="bound" />' );
+
+		$html = ( new Form() )->render();
+		$this->assertStringContainsString( 'name="regarding" value="27"', $html );
+		$this->assertStringContainsString( 'value="support" selected', $html );
+		$this->assertStringContainsString( 'value="Original GmbH"', $html );
+		$this->assertStringContainsString( 'project@solar.example', $html );
+		$this->assertStringContainsString( 'billing@solar.example', $html );
+		$this->assertMatchesRegularExpression( '/name="email"[^>]*value=""/', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-reply-contact' ) );
+
+		$same = ( new Form() )->render();
+		$this->assertStringNotContainsString( 'data-reply-contact', $same );
+		$this->assertStringContainsString( 'value="Billing@solar.example"', $same );
+	}
+
+	/** Account contact details are editable and never imply consent. */
+	public function test_owned_reply_defaults_keep_the_selected_topic(): void {
+		$this->plain_text();
+		$this->form_environment();
+		$this->english_site();
+		$_GET = array( 'intent' => 'partnership' );
+
+		$html = ( new Form() )->render();
+		$this->assertStringNotContainsString( 'data-linker-contact-shell', $html );
+		$this->assertStringContainsString( 'value="Maria Beispiel"', $html );
+		$this->assertStringContainsString( 'value="billing@solar.example"', $html );
+		$this->assertStringContainsString( 'value="Solar GmbH"', $html );
+		$this->assertStringContainsString( '<option value="partnership" selected>', $html );
+		$this->assertStringContainsString( 'name="consent" value="1" required />', $html );
+		$this->assertStringNotContainsString( 'readonly', $html );
+		$this->assertStringNotContainsString( 'account@solar.example', $html );
+	}
+
+	/** Accounts without billing details can still use their name and email. */
+	public function test_account_fallback_uses_profile_then_display_name(): void {
+		$this->plain_text();
+		$this->form_environment();
+		$this->english_site();
+		WP_Mock::userFunction( 'get_user_meta' )->andReturn( '' );
+		$user = (object) array(
+			'first_name'   => 'Eva',
+			'last_name'    => 'Klein',
+			'display_name' => 'Eva K.',
+			'user_email'   => 'account@solar.example',
+		);
+		WP_Mock::userFunction( 'wp_get_current_user' )->andReturn( $user );
+		$html = ( new Form() )->render();
+		$this->assertStringContainsString( 'value="Eva Klein"', $html );
+		$this->assertStringContainsString( 'value="account@solar.example"', $html );
+		$user->first_name = '';
+		$user->last_name  = '';
+		$this->assertStringContainsString( 'value="Eva K."', ( new Form() )->render() );
+	}
+
 	/** A shared form prints its protections with visitor fields deferred. */
 	public function test_guest_shell_does_not_issue_a_cookie_nonce_or_request_id(): void {
 		$this->plain_text();
@@ -137,6 +214,8 @@ final class FormTest extends TestCase {
 
 		$html = ( new Form() )->render();
 		$this->assertStringContainsString( 'data-linker-contact-shell="1"', $html );
+		$this->assertStringNotContainsString( 'billing@solar.example', $html );
+		$this->assertStringNotContainsString( 'Maria Beispiel', $html );
 		$this->assertStringContainsString( 'data-linker-contact-session-url="http://site/wp-json/linker/v1/contact-session"', $html );
 		$this->assertStringContainsString( 'name="linker_contact_nonce" value=""', $html );
 		$this->assertStringContainsString( 'name="linker_request_id" value=""', $html );
@@ -283,7 +362,14 @@ final class FormTest extends TestCase {
 		WP_Mock::userFunction( 'WC' )->andReturn( (object) array( 'session' => $session ) );
 		$order = \Mockery::mock( \WC_Order::class );
 		$order->shouldReceive( 'get_order_number' )->andReturn( '47' );
-		$order->shouldReceive( 'get_customer_id' )->andReturn( 0 );
+		$owner = 0;
+		$order->shouldReceive( 'get_customer_id' )->andReturnUsing(
+			static function () use ( &$owner ): int {
+				return $owner;
+			}
+		);
+		$order->shouldReceive( 'get_status' )->andReturn( 'inquiry-received' );
+		$order->shouldReceive( 'get_view_order_url' )->andReturn( 'http://site/my-account/inquiry/47/' );
 		$order->shouldReceive( 'has_status' )->andReturnUsing( static fn ( $status ): bool => 'inquiry-received' === $status );
 		$metadata = array(
 			'_linker_inquiry_source' => 'contact',
@@ -296,8 +382,19 @@ final class FormTest extends TestCase {
 			}
 		);
 		WP_Mock::userFunction( 'wc_get_order' )->with( 47 )->andReturn( $order );
-		$_GET = array( Form::STATE_PARAM => 'saved_review' );
-		$this->assertStringContainsString( 'Your inquiry #47 is saved and waiting for review.', ( new Form() )->render() );
+		$_GET  = array( Form::STATE_PARAM => 'saved_review' );
+		$guest = ( new Form() )->render();
+		$this->assertStringContainsString( 'Your inquiry #47 is saved and waiting for review.', $guest );
+		$this->assertStringContainsString( 'Send another message', $guest );
+		$this->assertStringNotContainsString( 'View inquiry', $guest );
+
+		$owner = 5;
+		$first = ( new Form() )->render();
+		$this->assertStringContainsString( 'href="http://site/my-account/inquiry/47/">View inquiry', $first );
+		$this->assertStringNotContainsString( 'Send another message', $first );
+		$owner = 6;
+		$this->assertStringNotContainsString( 'linker-form-success', ( new Form() )->render() );
+		$owner                              = 0;
 		$metadata['_linker_inquiry_source'] = 'inquiry';
 		$this->assertStringNotContainsString( 'linker-form-success', ( new Form() )->render() );
 		$metadata['_linker_inquiry_source']                              = 'contact';
@@ -362,8 +459,12 @@ final class FormTest extends TestCase {
 		$_GET = array();
 	}
 
-	/** Read-only selection arrives visibly, and a failed native POST retains the removal choice and message. */
-	public function test_selection_is_visible_and_native_recovery_preserves_the_original_message_and_exclusion(): void {
+	/**
+	 * Public source page for contact form tests.
+	 *
+	 * @param string $source Canonical page URL.
+	 */
+	private function selection_environment( string $source ): void {
 		$this->plain_text();
 		WP_Mock::userFunction(
 			'pll_get_post',
@@ -390,9 +491,9 @@ final class FormTest extends TestCase {
 		WP_Mock::userFunction(
 			'get_permalink',
 			array(
-				'return' => static function ( $post = null ): string {
+				'return' => static function ( $post = null ) use ( $source ): string {
 					$id = $post instanceof \WP_Post ? (int) $post->ID : (int) $post;
-					return 12 === $id ? 'http://site/products/%c3%a4/' : ( 60 === $id ? 'http://site/genie/' : 'http://site/contact/' );
+					return 12 === $id ? $source : ( 60 === $id ? 'http://site/genie/' : 'http://site/contact/' );
 				},
 			)
 		);
@@ -401,9 +502,41 @@ final class FormTest extends TestCase {
 		WP_Mock::userFunction( 'sanitize_textarea_field', array( 'return' => static fn ( string $value ): string => preg_replace( '/%[a-f0-9]{2}/i', '', $value ) ?? '' ) );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ) => json_encode( $value ) ) );
 		WP_Mock::userFunction( 'add_query_arg', array( 'return' => static fn ( array $query, string $url ): string => $url . '?' . http_build_query( $query ) ) );
-		WP_Mock::passthruFunction( 'esc_textarea' );
 		$this->form_environment();
 		$this->english_site();
+	}
+
+	/** Only the library's document request starts with editable search text. */
+	public function test_library_query_becomes_the_editable_question_and_not_a_second_hidden_copy(): void {
+		$source = 'http://site/faq-download/';
+		$this->selection_environment( $source );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Save the PHPUnit query fixture for restoration.
+		$old = $_GET;
+		try {
+			$_GET = array(
+				'intent' => 'document',
+				'source' => $source,
+				'search' => 'GW100K-ET-G10 VDE-AR-N 4110',
+			);
+			$html = ( new Form() )->render();
+			$this->assertStringContainsString( 'required>GW100K-ET-G10 VDE-AR-N 4110</textarea>', $html );
+			$this->assertStringContainsString( '<option value="document" selected', $html );
+			$this->assertStringContainsString( 'href="http://site/faq-download/"', $html );
+			$this->assertSame( 1, substr_count( $html, 'GW100K-ET-G10' ) );
+			$this->assertStringNotContainsString( 'name="consent" value="1" checked', $html );
+			$_GET['intent'] = 'project';
+			$this->assertStringNotContainsString( 'required>GW100K-ET-G10', ( new Form() )->render() );
+			$_GET['intent'] = 'document';
+			$_GET['source'] = 'https://outside.invalid/faq-download/';
+			$this->assertStringNotContainsString( 'GW100K-ET-G10', ( new Form() )->render() );
+		} finally {
+			$_GET = $old;
+		}
+	}
+
+	/** Read-only selection arrives visibly, and a failed native POST retains the removal choice and message. */
+	public function test_selection_is_visible_and_native_recovery_preserves_the_original_message_and_exclusion(): void {
+		$this->selection_environment( 'http://site/products/%c3%a4/' );
 		$raw                    = json_encode(
 			array(
 				'source'    => 'http://site/products/%c3%a4/',
@@ -454,6 +587,8 @@ final class FormTest extends TestCase {
 			try {
 				$post = array(
 					'message'           => 'My unchanged question.',
+					'email'             => 'custom@solar.example',
+					'company'           => '',
 					'intent'            => 'product',
 					'linker_request_id' => 'original-logical-request',
 					\Linker\Commerce\Contact\SelectionContext::FIELD => $raw,
@@ -465,12 +600,16 @@ final class FormTest extends TestCase {
 				$this->assertArrayNotHasKey( 'linker_proof', $store['linker_form_recovery_contact']['fields'] );
 				$html = ( new Form() )->render();
 				$this->assertStringContainsString( 'required>My unchanged question.</textarea>', $html );
+				$this->assertStringContainsString( 'value="custom@solar.example"', $html );
+				$this->assertStringNotContainsString( 'value="Solar GmbH"', $html );
 				$this->assertStringContainsString( 'http://site/products/%c3%a4/', $html, 'Native percent-encoded canonical paths survive recovery.' );
 				$this->assertStringContainsString( ' checked /><span>', $html );
 				unset( $post[ \Linker\Commerce\Contact\SelectionContext::FIELD ] );
 				\Linker\Commerce\Protection\FormRecovery::save( 'contact', $post );
 				$html = ( new Form() )->render();
 				$this->assertStringContainsString( 'required>My unchanged question.</textarea>', $html );
+				$this->assertStringContainsString( 'value="custom@solar.example"', $html );
+				$this->assertStringNotContainsString( 'value="Solar GmbH"', $html );
 				$this->assertStringContainsString( 'These details will not be sent.', $html );
 				$this->assertStringContainsString( 'data-linker-contact-draft-context="' . $navigation_context . '"', $html, 'The native language URL keeps the public source identity after explicit exclusion.' );
 				$this->assertStringContainsString( 'data-linker-contact-recovered="1"', $html );
@@ -501,6 +640,15 @@ final class FormTest extends TestCase {
 	private function form_environment( string $locale = 'en_US', bool $signed_in = true ): void {
 		WP_Mock::userFunction( 'wp_is_uuid' )->andReturnUsing( static fn ( string $id ): bool => '' !== $id );
 		WP_Mock::userFunction( 'wp_generate_uuid4' )->andReturn( '01234567-0123-4123-8123-0123456789ab' );
+		WP_Mock::passthruFunction( 'esc_textarea' );
+		WP_Mock::userFunction( 'get_user_meta' )->andReturnUsing(
+			static fn ( int $id, string $key ): string => 5 === $id ? array(
+				'billing_first_name' => 'Maria',
+				'billing_last_name'  => 'Beispiel',
+				'billing_email'      => 'billing@solar.example',
+				'billing_company'    => 'Solar GmbH',
+			)[ $key ] ?? '' : ''
+		)->byDefault();
 		WP_Mock::userFunction( 'is_user_logged_in' )->andReturn( $signed_in );
 		WP_Mock::userFunction( 'get_current_user_id', array( 'return' => $signed_in ? 5 : 0 ) );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( mixed $value ): string => (string) json_encode( $value ) ) );

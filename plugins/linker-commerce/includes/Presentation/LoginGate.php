@@ -55,6 +55,11 @@ final class LoginGate {
 					/* translators: %s: the team's email address. */
 					__( 'Until then, browse the products and write to %s with any question.', 'linker-commerce' )
 				),
+				'{{company}}'  => $restricted && ! is_wc_endpoint_url( 'edit-address' ) ? sprintf(
+					'<a class="linker-gate-btn is-primary" href="%s">%s</a>',
+					esc_url( AccountLinks::company_url() ),
+					esc_html__( 'Edit company details', 'linker-commerce' )
+				) : '',
 				'{{products}}' => esc_url( $this->products_url() ),
 				'{{browse}}'   => esc_html__( 'Browse products', 'linker-commerce' ),
 			)
@@ -72,6 +77,8 @@ final class LoginGate {
 				'{{title}}'   => esc_html__( 'Access currently limited', 'linker-commerce' ),
 				'{{message}}' => esc_html__( 'You can send inquiries. Net prices are unavailable while your account is limited.', 'linker-commerce' ),
 				'{{reason}}'  => $this->reason_notice( $this->approval->reason( get_current_user_id() ) ),
+				'{{company}}' => esc_url( AccountLinks::company_url() ),
+				'{{edit}}'    => esc_html__( 'Edit company details', 'linker-commerce' ),
 			)
 		);
 	}

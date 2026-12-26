@@ -6121,7 +6121,279 @@
     }
    ],
    "max_units": 60
+  },
+  {
+   "inverter": "^GW(3|3\\.6|5|6|8|10)K-EHA-G20$",
+   "kind": "backup",
+   "included": true,
+   "phase": 1,
+   "conditions": [
+    {
+     "en": "The single-phase ESA EHA-G20 inverter provides a built-in BACK-UP AC port for backup loads; an external transfer switch is optional and applies only to standalone single-inverter installations (ESA 3–10 kW user manual V1.8, PDF pp. 49, 98–99, 112).",
+     "de": "Der einphasige Wechselrichter ESA EHA-G20 verfügt über einen integrierten BACK-UP-AC-Anschluss für Ersatzstromlasten; ein externer Umschalter ist optional und gilt ausschließlich für Einzelwechselrichter-Anlagen (ESA-3–10-kW-Benutzerhandbuch V1.8, PDF-S. 49, 98–99, 112)."
+    }
+   ],
+   "documents": [
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 49
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 98
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 99
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 112
+    }
+   ]
+  },
+  {
+   "inverter": "^GW(5|6|8|9\\.999|10|12|15|20|25|29\\.999|30)K-ETA-G20$",
+   "kind": "backup",
+   "included": true,
+   "phase": 3,
+   "conditions": [
+    {
+     "en": "The three-phase ESA ETA-G20 inverter provides a built-in BACK-UP AC port for backup loads; an external transfer switch is optional and applies only to standalone single-inverter installations (ESA 5–30 kW user manual V1.5, PDF pp. 51, 106–107, 119).",
+     "de": "Der dreiphasige Wechselrichter ESA ETA-G20 verfügt über einen integrierten BACK-UP-AC-Anschluss für Ersatzstromlasten; ein externer Umschalter ist optional und gilt ausschließlich für Einzelwechselrichter-Anlagen (ESA-5–30-kW-Benutzerhandbuch V1.5, PDF-S. 51, 106–107, 119)."
+    }
+   ],
+   "documents": [
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 51
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 106
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 107
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 119
+    }
+   ]
+  },
+  {
+   "inverter": "^GW(3|3\\.6|5|6|8|10)K-EHA-G20$",
+   "kind": "backup",
+   "included": false,
+   "phase": 1,
+   "applicability": {
+    "operating_mode": "backup",
+    "topology": "single_converter",
+    "controller_product_id": 6529
+   },
+   "accessories": [
+    {
+     "model": "^GW30K-STS-G10$",
+     "product_id": 6529,
+     "quantity": 1,
+     "per": "system"
+    }
+   ],
+   "conditions": [
+    {
+     "en": "Optional static transfer switch (≤ 4 ms switchover, 30 kW rated power / 63 A max grid and backup bypass, combined Smart-Port and BACK-UP load ≤ 30 kVA). Only the STS-version EHA-G20 inverter supports connection to the STS cabinet, and only in standalone single-inverter systems; install either one STS or a manual changeover switch, never both (STS 30/60 kW datasheet V1.1, pp. 1–2; ESA 3–10 kW user manual V1.8, PDF pp. 25, 28, 98, 112, 302).",
+     "de": "Optionaler statischer Umschalter (Umschaltzeit ≤ 4 ms, 30 kW Nennleistung / max. 63 A Netz- und Ersatzstrom-Bypass, Summenlast an Smart-Port und BACK-UP ≤ 30 kVA). Nur die STS-Version des Wechselrichters EHA-G20 unterstützt den Anschluss an den STS-Schrank, ausschließlich in Einzelwechselrichter-Anlagen; entweder einen STS oder einen manuellen Umschalter einsetzen, niemals beides zugleich (Datenblatt STS 30/60 kW V1.1, S. 1–2; ESA-3–10-kW-Benutzerhandbuch V1.8, PDF-S. 25, 28, 98, 112, 302)."
+    }
+   ],
+   "documents": [
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 1
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 2
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 25
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 28
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 98
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 112
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 302
+    }
+   ]
+  },
+  {
+   "inverter": "^GW(5|6|8|9\\.999|10|12|15|20|25|29\\.999|30)K-ETA-G20$",
+   "kind": "backup",
+   "included": false,
+   "phase": 3,
+   "applicability": {
+    "operating_mode": "backup",
+    "topology": "single_converter",
+    "controller_product_id": 6529
+   },
+   "accessories": [
+    {
+     "model": "^GW30K-STS-G10$",
+     "product_id": 6529,
+     "quantity": 1,
+     "per": "system"
+    }
+   ],
+   "conditions": [
+    {
+     "en": "Optional three-phase static transfer switch (≤ 4 ms switchover, 30 kW rated power / 43.5 A rated current at 400 V, 63 A max grid and backup bypass, combined Smart-Port and BACK-UP load ≤ 30 kVA). Applicable only to standalone single-inverter systems; install either one STS or a 4-pole manual changeover switch, never both (STS 30/60 kW datasheet V1.1, pp. 1–2; ESA 5–30 kW user manual V1.5, PDF pp. 30, 34, 106, 119).",
+     "de": "Optionaler dreiphasiger statischer Umschalter (Umschaltzeit ≤ 4 ms, 30 kW Nennleistung / 43,5 A Nennstrom bei 400 V, max. 63 A Netz- und Ersatzstrom-Bypass, Summenlast an Smart-Port und BACK-UP ≤ 30 kVA). Nur für Einzelwechselrichter-Anlagen zulässig; entweder einen STS oder einen 4-poligen manuellen Umschalter einsetzen, niemals beides zugleich (Datenblatt STS 30/60 kW V1.1, S. 1–2; ESA-5–30-kW-Benutzerhandbuch V1.5, PDF-S. 30, 34, 106, 119)."
+    }
+   ],
+   "documents": [
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 1
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 2
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 30
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 34
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 106
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 119
+    }
+   ]
+  },
+  {
+   "inverter": "^GW(3|3\\.6|5|6|8|10)K-EHA-G20$",
+   "kind": "backup",
+   "included": false,
+   "phase": 1,
+   "applicability": {
+    "operating_mode": "backup",
+    "topology": "single_converter",
+    "controller_product_id": 6530
+   },
+   "accessories": [
+    {
+     "model": "^GW60K-STS-G10$",
+     "product_id": 6530,
+     "quantity": 1,
+     "per": "system"
+    }
+   ],
+   "conditions": [
+    {
+     "en": "Optional static transfer switch for 63–100 A grid pass-through (≤ 4 ms switchover, 60 kW rated power / 100 A max grid and backup bypass, combined Smart-Port and BACK-UP load ≤ 60 kVA; inverter input port rated 30 kW / 43.5 A at 400 V, 63 A max per STS datasheet V1.1, p. 2). Only the STS-version EHA-G20 inverter supports connection to the STS cabinet, and only in standalone single-inverter systems; install either one STS or a manual changeover switch, never both (STS 30/60 kW datasheet V1.1, pp. 1–2; ESA 3–10 kW user manual V1.8, PDF pp. 25, 28, 98, 112, 302).",
+     "de": "Optionaler statischer Umschalter für 63–100 A Netzdurchleitung (Umschaltzeit ≤ 4 ms, 60 kW Nennleistung / max. 100 A Netz- und Ersatzstrom-Bypass, Summenlast an Smart-Port und BACK-UP ≤ 60 kVA; Wechselrichtereingang 30 kW Nennleistung / 43,5 A Nennstrom bei 400 V, max. 63 A laut Datenblatt STS V1.1, S. 2). Nur die STS-Version des Wechselrichters EHA-G20 unterstützt den Anschluss an den STS-Schrank, ausschließlich in Einzelwechselrichter-Anlagen; entweder einen STS oder einen manuellen Umschalter einsetzen, niemals beides zugleich (Datenblatt STS 30/60 kW V1.1, S. 1–2; ESA-3–10-kW-Benutzerhandbuch V1.8, PDF-S. 25, 28, 98, 112, 302)."
+    }
+   ],
+   "documents": [
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 1
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 2
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 25
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 28
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 98
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 112
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-3-10kW_User-Manual-EN_V1.8.pdf",
+     "page": 302
+    }
+   ]
+  },
+  {
+   "inverter": "^GW(5|6|8|9\\.999|10|12|15|20|25|29\\.999|30)K-ETA-G20$",
+   "kind": "backup",
+   "included": false,
+   "phase": 3,
+   "applicability": {
+    "operating_mode": "backup",
+    "topology": "single_converter",
+    "controller_product_id": 6530
+   },
+   "accessories": [
+    {
+     "model": "^GW60K-STS-G10$",
+     "product_id": 6530,
+     "quantity": 1,
+     "per": "system"
+    }
+   ],
+   "conditions": [
+    {
+     "en": "Optional three-phase static transfer switch for 63–100 A grid pass-through (≤ 4 ms switchover, 60 kW rated power / 87.0 A rated current at 400 V, 100 A max grid and backup bypass, combined Smart-Port and BACK-UP load ≤ 60 kVA; inverter input port rated 30 kW / 43.5 A at 400 V, 63 A max per STS datasheet V1.1, p. 2). Applicable only to standalone single-inverter systems; install either one STS or a 4-pole manual changeover switch, never both (STS 30/60 kW datasheet V1.1, pp. 1–2; ESA 5–30 kW user manual V1.5, PDF pp. 30, 34, 106, 119).",
+     "de": "Optionaler dreiphasiger statischer Umschalter für 63–100 A Netzdurchleitung (Umschaltzeit ≤ 4 ms, 60 kW Nennleistung / 87,0 A Nennstrom bei 400 V, max. 100 A Netz- und Ersatzstrom-Bypass, Summenlast an Smart-Port und BACK-UP ≤ 60 kVA; Wechselrichtereingang 30 kW Nennleistung / 43,5 A Nennstrom bei 400 V, max. 63 A laut Datenblatt STS V1.1, S. 2). Nur für Einzelwechselrichter-Anlagen zulässig; entweder einen STS oder einen 4-poligen manuellen Umschalter einsetzen, niemals beides zugleich (Datenblatt STS 30/60 kW V1.1, S. 1–2; ESA-5–30-kW-Benutzerhandbuch V1.5, PDF-S. 30, 34, 106, 119)."
+    }
+   ],
+   "documents": [
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 1
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_STS-30-60kW_Datasheet_EMEA-EN_V1.1.pdf",
+     "page": 2
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 30
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 34
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 106
+    },
+    {
+     "url": "https://de-linker.com/wp-content/uploads/2026/10/GW_ESA-5-30kW_User-Manual-EN_V1.5.pdf",
+     "page": 119
+    }
+   ]
   }
  ],
- "version": "46c746e307430e082c830c7cb38b09e4292c82fc6d089466a38ebc76cda5470e"
+ "version": "a73a2042e298ff27b05b10f52d41e3bc9adb31d3df088b842f04728888bec2b4"
 }

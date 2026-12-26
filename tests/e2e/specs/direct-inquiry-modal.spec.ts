@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { seedConsentCookies } from '../lib/consent';
 import { expectDirectInquiryLayout } from '../lib/direct-inquiry-layout';
 import {
@@ -30,8 +30,38 @@ const routes = {
 const fixture = join(REPO_ROOT, 'tests/e2e/fixtures/public-inquiry.php');
 const run = (...args: string[]) => wp(['eval-file', fixture, ...args]);
 
+async function expectCenterHit(link: Locator) {
+	await expect
+		.poll(() =>
+			link.evaluate((element) => {
+				const { left, top, width, height } =
+					element.getBoundingClientRect();
+				return element.contains(
+					document.elementFromPoint(
+						left + width / 2,
+						top + height / 2
+					)
+				);
+			})
+		)
+		.toBe(true);
+}
+
+async function moveToMobileBar(target: Locator) {
+	await target.evaluate((link) => {
+		const box = link.getBoundingClientRect();
+		window.scrollBy({
+			top: box.top + box.height / 2 - (innerHeight - 44),
+			behavior: 'instant',
+		});
+	});
+}
+
 for (const lang of ['en', 'de'] as const) {
 	const paths = routes[lang];
+	const storagePath =
+		(lang === 'de' ? '/de/produkt/' : '/product/') +
+		'goodwe-gw112-6-bat-ac-g10/';
 	for (const [index, selector] of [
 		[0, '#tv-header-v2 .tv-header-cta:not(.tv-mobile-cta)'],
 		[1, '.pdp-purchase .pdp-btn-dark'],
@@ -115,16 +145,105 @@ for (const lang of ['en', 'de'] as const) {
 	}
 
 	test(
+		lang +
+			' product actions replace the floating quote while in view across resize',
+		async ({ page, context }) => {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 1440, height: 970 });
+			await page.goto(instance().url + storagePath);
+			await page.evaluate(() => document.fonts.ready);
+			const actions = page.locator(
+				'.pdp-buy-inner > .lk-inquiry-actions'
+			);
+			const quote = actions.locator('.lk-quote-pill');
+			const chat = actions.locator('.lk-wa-pill');
+			const dock = page.locator('.lk-glass-dock');
+			const bar = page.locator('.pdp-mobile-action');
+			const scrollPastActions = () =>
+				page.evaluate(() =>
+					scrollTo({
+						top: document.documentElement.scrollHeight * 0.7,
+						behavior: 'instant',
+					})
+				);
+			const assistant = page.locator(
+				'.linker-genie > .linker-genie-open'
+			);
+			await expectCenterHit(quote);
+			await expectCenterHit(chat);
+			await expect(dock).toBeHidden();
+			await expectCenterHit(assistant);
+
+			await actions.evaluate((el) =>
+				el.scrollIntoView({ block: 'center', behavior: 'instant' })
+			);
+			await expectCenterHit(quote);
+			await expect(dock).toBeHidden();
+			await expectCenterHit(assistant);
+			await scrollPastActions();
+			await expectCenterHit(dock.locator('.lk-quote-pill'));
+
+			await page.setViewportSize({ width: 390, height: 844 });
+			await moveToMobileBar(quote);
+			await expectCenterHit(quote);
+			await expectCenterHit(chat);
+			await expect(assistant).toBeHidden();
+			await actions.evaluate((el) =>
+				el.scrollIntoView({ block: 'center', behavior: 'instant' })
+			);
+			await expectCenterHit(quote);
+			await expectCenterHit(chat);
+			await expect(bar).toBeHidden();
+			await scrollPastActions();
+			await expectCenterHit(bar.locator('.lk-quote-pill'));
+			await expectCenterHit(bar.locator('.lk-wa-pill'));
+			await expectCenterHit(assistant);
+		}
+	);
+
+	test(
+		lang + ' mobile product actions leave price links usable',
+		async ({ page, context }) => {
+			await seedConsentCookies(context);
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto(instance().url + storagePath);
+			await page.evaluate(() => document.fonts.ready);
+			const price = page.locator('.pdp-purchase .pdp-price');
+			const login = price.locator('.pdp-price-login');
+			const register = price.locator('.linker-create-account');
+			const bar = page.locator('.pdp-mobile-action');
+			const assistant = page.locator(
+				'.linker-genie > .linker-genie-open'
+			);
+
+			// No scrolling or automatic click positioning before the first hit.
+			await expectCenterHit(login);
+			await expect(bar).toBeHidden();
+			await expect(assistant).toBeHidden();
+			await moveToMobileBar(register);
+			await expectCenterHit(register);
+			// Clear the floating bar while the primary quote is still below the fold.
+			await price.evaluate((el) => {
+				window.scrollBy({
+					top: el.getBoundingClientRect().bottom - innerHeight + 132,
+					behavior: 'instant',
+				});
+			});
+			await expectCenterHit(login);
+			await expectCenterHit(register);
+			await expectCenterHit(bar.locator('.lk-wa-pill'));
+			await expectCenterHit(bar.locator('.lk-quote-pill'));
+			await expectCenterHit(assistant);
+		}
+	);
+
+	test(
 		lang + ' mobile product bar and both desks fit the public pages',
 		async ({ page, context }) => {
 			await seedConsentCookies(context);
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.goto(instance().url + paths[1]);
 			const bar = page.locator('.pdp-mobile-action');
-			await expect(bar).toBeVisible();
-			await expect(
-				bar.getByText('WhatsApp', { exact: false })
-			).toBeVisible();
 			await expect(
 				page.locator('.pdp-purchase .pdp-price')
 			).toBeVisible();
@@ -132,6 +251,10 @@ for (const lang of ['en', 'de'] as const) {
 				'a.pdp-doc[href$="/SAJ_H2_EU-Declaration-of-Conformity.pdf"]'
 			);
 			await declaration.scrollIntoViewIfNeeded();
+			await expect(bar).toBeVisible();
+			await expect(
+				bar.getByText('WhatsApp', { exact: false })
+			).toBeVisible();
 			await expect(declaration).toContainText(
 				lang === 'de' ? 'mehrere Modelle' : 'multiple models'
 			);
@@ -318,3 +441,84 @@ test('a guest submits the written quote with the product, verification and a rea
 		restore();
 	}
 });
+
+for (const lang of ['en', 'de'] as const) {
+	test(
+		lang + ' sends the selected home project to its own Woo inquiry',
+		async ({ context, page }) => {
+			const restore = applyTurnstileProfile();
+			const email = 'project-' + randomUUID() + '@example.test';
+			try {
+				run('setup', email);
+				try {
+					await seedConsentCookies(context);
+					await page.setViewportSize({
+						width: lang === 'de' ? 390 : 1440,
+						height: 900,
+					});
+					await page.goto(instance().url + routes[lang][0]);
+					const start = page.locator('[data-lk-launchbar]');
+					await start
+						.locator('[data-lk-launch-app]')
+						.selectOption({ index: 1 });
+					await start
+						.locator('[data-lk-launch-size]')
+						.selectOption({ index: 0 });
+					await start
+						.locator('[data-lk-launch-country]')
+						.selectOption('AT');
+					await start.locator('.lk-launch-submit').click();
+					const form = page.locator('[data-inq-form]');
+					await form.locator('[name=name]').fill('Alex Example');
+					await form.locator('[name=email]').fill(email);
+					const notes = form.locator('[name=message]');
+					await notes.fill('Roof A');
+					await form.locator('[name=consent]').check();
+					const title = await page
+						.locator('[data-inq-ctx-title]')
+						.innerText();
+					expect(title).toContain(
+						lang === 'de' ? 'Österreich' : 'Austria'
+					);
+					expect(title).toContain('15 – 60 kWh');
+					await page.locator('[data-inq-close]').click();
+					await page.locator('[data-lk-country="DK"]').click();
+					await page.locator('[data-lk-tier]').last().click();
+					await page.locator('.lk-contact-open').click();
+					await expect(notes).toHaveValue('');
+					await expect(
+						form.locator('[name=consent]')
+					).not.toBeChecked();
+					await page.locator('[data-inq-close]').click();
+					await start.locator('.lk-launch-submit').click();
+					await expect(notes).toHaveValue('Roof A');
+					await expect(
+						form.locator('[name=consent]')
+					).not.toBeChecked();
+					await form.locator('[name=consent]').check();
+					await waitForTurnstile(form);
+					await form.locator('[type=submit]').click();
+					await expect(
+						page.locator('[data-inq-receipt]')
+					).toBeVisible();
+					const { orders } = JSON.parse(run('read'));
+					expect(orders).toHaveLength(1);
+					const order = orders[0];
+					expect(order.source).toBe('contact');
+					await expect(
+						page.locator('[data-inq-reference]')
+					).toHaveText('#' + order.number);
+					const recorded = wp([
+						'eval',
+						`echo wc_get_order(${Number(order.id)})->get_customer_note();`,
+					]);
+					expect(recorded.trim()).toBe(title + '\nRoof A');
+				} finally {
+					run('cleanup');
+				}
+			} finally {
+				restore();
+			}
+		}
+	);
+}

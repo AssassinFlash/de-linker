@@ -12,6 +12,7 @@ namespace Linker\Commerce\Products;
 use Linker\Commerce\Abilities\ProductText;
 use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Gating\CommerceState;
+use Linker\Commerce\Storefront\ComparisonLinks;
 use Linker\Commerce\Storefront\ProductView;
 use WC_Product;
 
@@ -49,7 +50,7 @@ final class Comparison {
 	 * Most products one comparison holds; the address, the storage and the
 	 * table all stop here (docs/specs/19-tool-pages.md).
 	 */
-	public const MAX_PRODUCTS = 4;
+	public const MAX_PRODUCTS = ComparisonLinks::MAX_PRODUCTS;
 
 	/**
 	 * Inverter-side dimensions, in display order.
@@ -185,26 +186,7 @@ final class Comparison {
 	 *         the address asked for more products than a comparison holds.
 	 */
 	public static function parse_ids( string $raw ): array {
-		$ids  = array();
-		$seen = array();
-		foreach ( explode( ',', $raw ) as $token ) {
-			$token = trim( $token );
-			if ( '' === $token || 1 !== preg_match( '/^[0-9]+$/', $token ) ) {
-				continue;
-			}
-			$id = (int) $token;
-			if ( $id <= 0 || isset( $seen[ $id ] ) ) {
-				continue;
-			}
-			$seen[ $id ] = true;
-			$ids[]       = $id;
-		}
-		$capped = count( $ids ) > self::MAX_PRODUCTS;
-
-		return array(
-			'ids'    => array_slice( $ids, 0, self::MAX_PRODUCTS ),
-			'capped' => $capped,
-		);
+		return ComparisonLinks::parse_ids( $raw );
 	}
 
 	/**

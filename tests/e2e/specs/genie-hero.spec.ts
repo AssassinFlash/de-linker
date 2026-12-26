@@ -84,6 +84,7 @@ for (const { home, workspace, lang, viewport, tag } of matrix) {
 					conversation_id: 51,
 					tool_call_id: 'answer-1-0',
 					product_id: 4107,
+					lang,
 				},
 			]);
 			await dock.locator('.g-head a').click();

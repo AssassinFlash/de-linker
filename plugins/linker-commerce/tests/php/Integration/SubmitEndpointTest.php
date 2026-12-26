@@ -61,11 +61,76 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertSame( array(), wc_get_orders( array( 'billing_email' => $post['email'] ) ) );
 	}
 
+	/** Editing a refused quote in the full form never grants consent or creates an order. */
+	public function test_refused_quote_can_be_reviewed_in_its_own_browser_only(): void {
+		$this->as_user( 0 );
+		$session       = $this->send( SessionEndpoint::ROUTE )->get_data();
+		$post          = $this->fields( $session );
+		$post['email'] = 'demo@company';
+		$refused       = $this->send( SubmitEndpoint::ROUTE, $post );
+		$result        = $refused->get_data();
+		self::assertSame( 422, $refused->get_status() );
+		self::assertSame( 'rotate', $result['retryMode'] );
+		self::assertNotEmpty( $result['previewNonce'] );
+		self::assertNotSame( $session['nonce'], $result['previewNonce'] );
+
+		$get   = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Restore the test request.
+		$input = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Restore the test request.
+		$this->later(
+			static function () use ( $get, $input ): void {
+				$_GET  = $get;
+				$_POST = $input;
+			}
+		);
+		$product = $this->product( '125' );
+		$source  = get_permalink( $product->get_id() );
+		$_GET    = wp_slash(
+			array(
+				'intent' => 'product',
+				'source' => $source,
+			)
+		);
+		$_POST   = wp_slash(
+			array(
+				'linker_contact_preview_nonce'     => $result['previewNonce'],
+				'linker_contact_preview_message'   => "Three units\r\nMünchen & Bremen",
+				'linker_contact_preview_selection' => wp_json_encode(
+					array(
+						'source'    => $source,
+						'title'     => 'Untrusted model',
+						'selection' => array( 'kw_min' => '25' ),
+					)
+				),
+				'email'                            => 'other@example.test',
+				'consent'                          => '1',
+			)
+		);
+		$form    = new Form();
+		$html    = $form->render();
+		self::assertStringContainsString( "Three units\nMünchen &amp; Bremen</textarea>", $html );
+		self::assertStringContainsString( 'value="product" selected', $html );
+		self::assertStringContainsString( esc_html( $product->get_name() ), $html );
+		self::assertStringContainsString( 'kw_min', $html );
+		self::assertStringNotContainsString( 'Untrusted model', $html );
+		self::assertStringNotContainsString( 'other@example.test', $html );
+		self::assertStringNotContainsString( 'name="consent" value="1" checked', $html );
+		self::assertStringNotContainsString( $session['requestId'], $html );
+
+		$_COOKIE[ Identity::COOKIE ] = bin2hex( random_bytes( 16 ) );
+		$other                       = $form->render();
+		self::assertStringNotContainsString( 'Three units', $other );
+		self::assertStringContainsString( 'role="alert"', $other );
+		self::assertSame( array(), wc_get_orders( array( 'billing_email' => $post['email'] ) ) );
+	}
+
 	/** A pending partner can send and recover one quote with the selected public product. */
 	public function test_pending_partner_gets_one_receipt_with_normalized_product_and_attribution(): void {
 		$customer = $this->customer();
 		$customer->set_first_name( 'Maria' );
 		$customer->set_last_name( 'Weber' );
+		$customer->set_billing_first_name( 'Elena' );
+		$customer->set_billing_last_name( 'Beispiel' );
+		$customer->set_billing_email( 'purchasing-' . self::tag() . '@example.test' );
 		$customer->save();
 		update_user_meta( $customer->get_id(), Approval::STATUS_META, Approval::PENDING );
 		$this->as_user( $customer->get_id() );
@@ -74,8 +139,8 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertTrue( $session['loggedIn'] );
 		self::assertSame(
 			array(
-				'name'    => 'Maria Weber',
-				'email'   => $customer->get_email(),
+				'name'    => 'Elena Beispiel',
+				'email'   => $customer->get_billing_email(),
 				'company' => $customer->get_billing_company(),
 			),
 			$session['customer']
@@ -118,7 +183,9 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertCount( 1, $orders );
 		$order = $orders[0];
 		self::assertSame( (string) $order->get_order_number(), $receipt['orderNumber'] );
+		self::assertSame( $order->get_view_order_url(), $receipt['inquiryUrl'] );
 		self::assertSame( $customer->get_id(), $order->get_customer_id() );
+		self::assertSame( $email, $order->get_billing_email() );
 		$selection = SelectionContext::stored( $order->get_meta( SelectionContext::META ) );
 		self::assertSame( $product->get_id(), $selection['id'] );
 		self::assertSame( $product->get_name(), $selection['title'] );
@@ -133,6 +200,7 @@ final class SubmitEndpointTest extends IntegrationTestCase {
 		self::assertFalse( $unconfirmed['ok'] );
 		self::assertSame( 'same_request', $unconfirmed['retryMode'] );
 		self::assertArrayNotHasKey( 'orderNumber', $unconfirmed );
+		self::assertArrayNotHasKey( 'inquiryUrl', $unconfirmed );
 	}
 
 	/**

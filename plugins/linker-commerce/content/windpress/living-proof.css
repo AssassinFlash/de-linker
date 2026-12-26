@@ -16,6 +16,8 @@
   font-family: var(--dlk-font);
   color: var(--dlk-ink);
   line-height: 1.5;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 680px;
 }
 :is(#living-proof-shorts, #living-proof-tools, #living-proof-guides) * { box-sizing: border-box; }
 

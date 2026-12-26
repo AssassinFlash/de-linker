@@ -58,7 +58,7 @@ final class LivingProofSurfacesTest extends TestCase {
 		self::assertSame( $link, $page->evaluate( 'string(' . $card . '//a/@href)' ) );
 		self::assertSame( $icon, $page->evaluate( 'string(' . $card . '//a)' ) );
 		self::assertSame( $tag, $page->evaluate( 'string(' . $card . '//span[contains(@class, "lp-tag-pill")])' ) );
-		self::assertSame( 4.0, $page->evaluate( 'count(//video[@preload="none"][@poster][descendant::source[@data-src][@type="video/webm"]][descendant::source[@data-src][@type="video/mp4"]])' ) );
+		self::assertSame( 4.0, $page->evaluate( 'count(//video[@preload="none"][@data-poster][not(@poster)][descendant::source[@data-src][@type="video/webm"]][descendant::source[@data-src][@type="video/mp4"]])' ) );
 		self::assertSame( 0.0, $page->evaluate( 'count(//source[@src] | //video[@src] | //iframe)' ) );
 	}
 
@@ -87,20 +87,32 @@ final class LivingProofSurfacesTest extends TestCase {
 	 */
 	public function test_default_tool( string $lang, int $selected, string $media, string $cta ): void {
 		$this->render_context( $lang );
-		$paths = array( 'solution-configurator', 'inverter-battery-compatibility', 'goodwe-lx-c101-10', 'inquiry' );
+		$paths = array( 'solution-configurator', 'inverter-battery-compatibility', 'goodwe-lx-c101-10', 'contact' );
 		$links = array();
 		foreach ( $paths as $i => $path ) {
 			$links[ $i ] = 'https://example.org/' . $lang . '/destination-' . $i . '/';
 			$this->destination( $path, 2 === $i ? 'product' : 'page', $i + 1, $lang, $links[ $i ] );
 		}
+		WP_Mock::userFunction( 'get_queried_object_id' )->andReturn( 82 );
+		WP_Mock::userFunction( 'get_permalink' )->with( 82 )->andReturn( 'https://example.org/' . $lang . '/services-support/' );
+		WP_Mock::userFunction( 'add_query_arg' )->andReturnUsing(
+			static function ( array $args, string $url ): string {
+				return $url . '?' . http_build_query( $args );
+			}
+		);
 		$page = $this->markup( LivingProofSurfaces::tools( array( 'default_step' => (string) $selected ) ) );
 		self::assertSame( 2.0, $page->evaluate( 'count(//img[contains(@src, "chester-john.webp") and contains(@alt, "Chester John")])' ) );
 		self::assertDoesNotMatchRegularExpression( EngineeringCopyTest::INVENTORY_COPY, $page->evaluate( 'string(.)' ) );
 		self::assertSame( 2.0, $page->evaluate( 'count(//button[@data-lp-step="' . $selected . '"][@aria-pressed="true"])' ) );
-		self::assertSame( 2.0, $page->evaluate( 'count(//a[@data-lp-tool-url][@href="' . $links[ $selected ] . '"])' ) );
+		if ( 3 === $selected ) {
+			self::assertSame( 2.0, $page->evaluate( 'count(//a[@data-lp-tool-url][contains(@href, "/destination-3/")][contains(@href, "intent=project")])' ) );
+		} else {
+			self::assertSame( 2.0, $page->evaluate( 'count(//a[@data-lp-tool-url][contains(@href, "/destination-' . $selected . '/")])' ) );
+		}
 		self::assertSame( $cta, $page->evaluate( 'string(//a[@data-lp-tool-url][@data-lp-copy="cta"])' ) );
+		self::assertSame( 2.0, $page->evaluate( 'count(//div[contains(@class, "lp-tool-expert")]//a[contains(@href, "intent=project")] | //a[contains(@class, "lp-mobile-expert")][contains(@href, "intent=project")])' ) );
 		$stem = '/assets/living-proof/tools-v2/' . $media . '-' . $lang;
-		self::assertSame( 2.0, $page->evaluate( 'count(//video[@poster="' . $stem . '.webp"][descendant::source[@data-src="' . $stem . '.webm"]][descendant::source[@data-src="' . $stem . '.mp4"]])' ) );
+		self::assertSame( 2.0, $page->evaluate( 'count(//video[@data-poster="' . $stem . '.webp"][not(@poster)][descendant::source[@data-src="' . $stem . '.webm"]][descendant::source[@data-src="' . $stem . '.mp4"]])' ) );
 		self::assertSame( 0.0, $page->evaluate( 'count(//source[@src] | //video[@src])' ) );
 	}
 

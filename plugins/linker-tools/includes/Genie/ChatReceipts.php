@@ -14,6 +14,26 @@ use WC_Order;
 /** A saved invitation cannot establish that the customer actually submitted it. */
 final class ChatReceipts {
 	/**
+	 * Open the authorized Woo record without putting a receipt key in chat messages.
+	 *
+	 * @param WC_Order $order  Newly accepted or owner-verified record.
+	 * @param string   $locale Conversation language, independent of the REST route.
+	 */
+	public static function url( WC_Order $order, string $locale ): string {
+		if ( 0 === (int) $order->get_customer_id() ) {
+			return $order->get_checkout_order_received_url();
+		}
+		if ( 'de' === $locale && function_exists( 'pll_get_post' ) ) {
+			$account = (int) pll_get_post( (int) get_option( 'woocommerce_myaccount_page_id' ), 'de' );
+			$page    = $account > 0 ? get_permalink( $account ) : false;
+			if ( $page ) {
+				return wc_get_endpoint_url( 'view-order', (string) $order->get_id(), $page );
+			}
+		}
+		return $order->get_view_order_url();
+	}
+
+	/**
 	 * Verify the order and current owner before reading any receipt, including older notes.
 	 *
 	 * @param int                 $conversation Already authorized private thread.

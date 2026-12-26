@@ -9,36 +9,83 @@
 			config.getAttribute( 'data-linker-genie-boot-payload' )
 	);
 	// The resting launcher must yield to form controls and matrix rows before
-	// the lazy app starts. Keep its box measurable while it is hidden.
+	// the lazy app starts. Keep whole account rows readable, including
+	// dates and quotation terms outside the links and totals.
 	const launcher = document.querySelector(
 		'.linker-genie > .linker-genie-open'
 	);
+	// The contact card stays in place when the receipt replaces its form.
 	const region = document.querySelector(
-		'#tv-storefront-cart, .woocommerce-account .woocommerce, #customer_login, #linker-compatibility-matrix, .linker-inquiry-form, [data-linker-contact-shell]'
+		'#tv-blog-search-v1, #tv-storefront-cart, .woocommerce-account .woocommerce, .woocommerce-order-received .woocommerce-order, #customer_login, #linker-compatibility-matrix, #linker-compare, .linker-inquiry-form, .linker-contact-card, [data-linker-contact-shell]'
 	);
-	if ( launcher && region ) {
+	// Leave navigation and contact actions clear along with the
+	// last line, which cannot scroll past the fixed launcher.
+	const footer = document.querySelector( '#tv-footer-v2' );
+	const library = document.querySelector( '#linker-faq-page' );
+	if ( launcher && ( region || footer || library ) ) {
 		const dock = launcher.parentElement;
 		const targets =
-			region.id === 'linker-compatibility-matrix'
+			region?.id === 'linker-compatibility-matrix'
 				? '.lk-matrix-kpis, .lk-matrix-brand-card, .lk-matrix-table-wrap, summary, .lk-matrix-filters, .lk-matrix-handoff'
-				: 'button, input, textarea, select, a[href], [role="button"]';
+				: [
+						'button, input, textarea, select, a[href], [role="button"]',
+						'.linker-account-detail .amount, .linker-account-row, .linker-account-empty-inquiries p, #linker-recover-inquiry',
+						'.linker-account-quotation-number, .linker-account-status, .linker-account-products, .linker-account-solution',
+						// The lookup wrapper also contains the entire inquiry list.
+						'.linker-account-lookup .linker-account-panel-heading, .linker-account-lookup label',
+						'.linker-compare-picker, .lk-cmp-panel-intro, .linker-compare-scroll',
+						// Woo prints quantities and buyer notes in rows, the pricing explanation after the table.
+						'.linker-inquiry-success, .woocommerce-order-details tr, .linker-unpriced-note',
+						'.woocommerce-customer-details address, .woocommerce-order-details .amount',
+						'.linker-contact-receipt, .linker-contact-rail-card',
+					].join( ', ' );
 		let frame;
+		// Probe behind the launcher, including a small clearance around its
+		// edges. The library can have hundreds of dynamically replaced rows.
+		function coversLibrary( box ) {
+			const gap = 6;
+			const xs = [
+				box.left - gap,
+				box.left + box.width / 2,
+				box.right + gap,
+			];
+			const ys = [
+				box.top - gap,
+				box.top + box.height / 2,
+				box.bottom + gap,
+			];
+			return ys.some( ( y ) =>
+				xs.some( ( x ) =>
+					document
+						.elementsFromPoint( x, y )
+						.some( ( element ) =>
+							element.closest(
+								'#linker-faq-page :is([data-library-item], .linker-library-hit, .linker-library-pager, summary, a[href], button, input, [role="option"])'
+							)
+						)
+				)
+			);
+		}
 		function update() {
 			frame = undefined;
 			const box = launcher.getBoundingClientRect();
+			const overlaps = ( element ) => {
+				const rect = element.getBoundingClientRect();
+				return (
+					rect.right > box.left &&
+					rect.left < box.right &&
+					rect.bottom > box.top &&
+					rect.top < box.bottom
+				);
+			};
 			const covered =
 				box.width > 0 &&
-				Array.from( region.querySelectorAll( targets ) ).some(
-					( element ) => {
-						const rect = element.getBoundingClientRect();
-						return (
-							rect.right > box.left &&
-							rect.left < box.right &&
-							rect.bottom > box.top &&
-							rect.top < box.bottom
-						);
-					}
-				);
+				( ( footer && overlaps( footer ) ) ||
+					( library && coversLibrary( box ) ) ||
+					( region &&
+						Array.from( region.querySelectorAll( targets ) ).some(
+							overlaps
+						) ) );
 			dock.toggleAttribute( 'data-genie-overlap', covered );
 		}
 		function schedule() {
@@ -51,10 +98,26 @@
 			capture: true,
 		} );
 		window.addEventListener( 'resize', schedule );
+		if ( library ) {
+			// Switching tabs or replacing a result can leave the page size unchanged.
+			new window.MutationObserver( schedule ).observe( library, {
+				childList: true,
+				subtree: true,
+				attributeFilter: [ 'hidden', 'open' ],
+			} );
+		}
 		if ( window.ResizeObserver ) {
 			const sizes = new window.ResizeObserver( schedule );
 			sizes.observe( launcher );
-			sizes.observe( region );
+			if ( region ) {
+				sizes.observe( region );
+			}
+			if ( footer ) {
+				sizes.observe( footer );
+			}
+			if ( library ) {
+				sizes.observe( library );
+			}
 		}
 		schedule();
 	}
@@ -62,6 +125,7 @@
 	let ready = false;
 	let pendingOpen = false;
 	let pendingMode;
+	let takeFiles;
 	let initialText = '';
 	let warm;
 	let preloaded = false;
@@ -271,6 +335,9 @@
 	}
 	function closeFailure() {
 		dismissed = true;
+		takeFiles = undefined;
+		pendingMode = undefined;
+		initialText = '';
 		pendingOpen = false;
 		// Cancel this delivery intent. The source and its persisted entry remain recoverable without auto-send.
 		pendingAsk = '';
@@ -396,6 +463,7 @@
 					...( onAccepted ? { onAccepted } : {} ),
 					warm,
 					mode: pendingMode,
+					...( takeFiles ? { takeFiles } : {} ),
 					...( initialText ? { initialText } : {} ),
 					attach,
 					list,
@@ -407,6 +475,7 @@
 			} )
 		);
 		warm = undefined;
+		takeFiles = undefined;
 		pendingMode = undefined;
 		initialText = '';
 	}
@@ -535,13 +604,44 @@
 	const hero = document.querySelector( '.hero-cinematic' );
 	const field = hero?.querySelector( '.hero-prompt' );
 	let edits = 0;
-	function fromEditor( trigger ) {
+	// Open the native dialog in the user gesture. Waiting for the lazy app or
+	// its session first loses the activation on mobile. Cancelling stays here.
+	function pickFromHome( trigger, mode ) {
+		const picker = document.createElement( 'input' );
+		picker.type = 'file';
+		picker.hidden = true;
+		picker.multiple = true;
+		picker.accept =
+			mode === 'nameplate' ? 'image/*' : 'image/*,.pdf,.csv,.xlsx';
+		picker.addEventListener( 'cancel', () => picker.remove(), {
+			once: true,
+		} );
+		picker.addEventListener(
+			'change',
+			() => {
+				const selected = Array.from( picker.files || [] );
+				picker.remove();
+				if ( selected.length ) {
+					fromEditor( trigger, () => selected.splice( 0 ) );
+				}
+			},
+			{ once: true }
+		);
+		hero.appendChild( picker );
+		picker.click();
+	}
+	function fromEditor( trigger, selection ) {
+		const mode = trigger.getAttribute( 'data-linker-assistant-open' );
+		if ( ! selection && ( mode === 'attach' || mode === 'nameplate' ) ) {
+			pickFromHome( trigger, mode );
+			return;
+		}
+		takeFiles = selection;
 		pendingOpener = trigger;
 		const value = field?.value.trim() || '';
-		pendingMode =
-			trigger.getAttribute( 'data-linker-assistant-open' ) || undefined;
+		pendingMode = mode || undefined;
 		initialText = pendingMode ? value : '';
-		if ( value && ! pendingMode && ! pendingAsk ) {
+		if ( value && ( ! pendingMode || selection ) && ! pendingAsk ) {
 			// Keep the source draft until the dock owns this exact question.
 			// Firefox can otherwise restore a submitted value on reload.
 			const revision = edits;

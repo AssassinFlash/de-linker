@@ -20,7 +20,8 @@ import { afterEach, expect, test, vi } from 'vitest';
  * Internal dependencies
  */
 import type { InquiryState, SentInquiry } from '../api/inquiry';
-import { InquiryCard, InquirySent } from './InquiryCard';
+import { InquiryCard } from './InquiryCard';
+import { InquirySent } from './InquiryReceipt';
 
 const URL = '/wp-json/linker-ai/v1/genie/inquiry';
 
@@ -59,7 +60,7 @@ const SENT: SentInquiry = {
 	status: 'inquiry-received',
 	receipt: true,
 	email: 'maria@example.test',
-	url: 'https://de-linker.test/checkout/order-received/123/?key=abc',
+	url: '/checkout/order-received/123/?key=abc',
 };
 
 afterEach( () => {
@@ -90,6 +91,7 @@ function wire( value: InquiryState ) {
 		summary: value.summary,
 		sent: value.sent,
 		page_url: value.pageUrl,
+		prefill_nonce: 'card-only',
 	};
 }
 
@@ -187,7 +189,10 @@ test( 'a guest fills name, address and consent, and the send carries the card', 
 	expect(
 		await screen.findByText( 'Inquiry #123 · Inquiry received' )
 	).toBeTruthy();
-	expect( screen.getByText( 'View your inquiry' ) ).toBeTruthy();
+	expect( screen.getByText( 'View your inquiry' ) ).toHaveAttribute(
+		'href',
+		SENT.url
+	);
 	expect(
 		screen.getByText( 'The team replies within one business day.' )
 	).toBeTruthy();
@@ -429,7 +434,7 @@ test.each( [
 	}
 );
 
-test( 'an inquiry this conversation already sent shows the record', async () => {
+test( 'a historical receipt displays without consuming another draft', async () => {
 	const { fetcher } = route( [ state( { sent: SENT } ) ] );
 	const onSent = vi.fn();
 	card( fetcher, onSent );
@@ -439,7 +444,7 @@ test( 'an inquiry this conversation already sent shows the record', async () => 
 	expect(
 		screen.getByText( 'Inquiry #123 · Inquiry received' )
 	).toBeTruthy();
-	await waitFor( () => expect( onSent ).toHaveBeenCalledWith( SENT ) );
+	expect( onSent ).not.toHaveBeenCalled();
 } );
 
 test( 'the same SKU keeps its own project on each line and after a draft change', async () => {
@@ -477,3 +482,41 @@ test( 'the same SKU keeps its own project on each line and after a draft change'
 		calls.find( ( call ) => 'POST' === call.method )?.body?.lines
 	).toBe( 'digest-1' );
 } );
+
+test.each( [ '2 × ET\nBy 30 June', '' ] )(
+	'opening the full page posts only the edited note %j and a preview nonce',
+	async ( message ) => {
+		const { fetcher, calls } = route( [
+			state( { pageUrl: '/inquiry/' } ),
+		] );
+		const submit = vi
+			.spyOn( HTMLFormElement.prototype, 'submit' )
+			.mockImplementation( function ( this: HTMLFormElement ) {
+				expect( this.method ).toBe( 'post' );
+				expect( this.action ).toBe(
+					window.location.origin + '/inquiry/'
+				);
+				expect( Object.fromEntries( new FormData( this ) ) ).toEqual( {
+					linker_genie_message: message,
+					linker_genie_prefill_nonce: 'card-only',
+				} );
+			} );
+		try {
+			card( fetcher );
+			await guestDetails();
+			fireEvent.change( screen.getByLabelText( 'Message' ), {
+				target: { value: message },
+			} );
+			fireEvent.click(
+				screen.getByLabelText( 'Attach the conversation summary' )
+			);
+			fireEvent.click(
+				screen.getByRole( 'link', { name: 'Open the inquiry page' } )
+			);
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( calls.map( ( call ) => call.method ) ).toEqual( [ 'GET' ] );
+		} finally {
+			submit.mockRestore();
+		}
+	}
+);

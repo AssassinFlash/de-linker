@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
+use Linker\Commerce\Abilities\PublicationData;
 use Linker\Commerce\Contact\SessionEndpoint;
 use Linker\Commerce\Products\Publication;
 use Linker\Commerce\Protection\Identity;
@@ -50,12 +51,14 @@ final class ChatRoutes {
 
 	/** Register callbacks whose credentials are checked in the handler before any lookup. */
 	public function register(): void {
+		$offers  = new ChatOffer( $this->conversations, $this->thread, $this->pages );
 		$handoff = new ChatHandoff( $this->conversations, $this->thread, $this->pages, $this->signer );
 		foreach ( array(
 			'session-cap' => array( $this, 'session' ),
 			'context'     => array( $this, 'context' ),
 			'commit'      => array( $this, 'commit' ),
-			'draft'       => array( $this, 'draft' ),
+			'draft'       => array( $offers, 'draft' ),
+			'solution'    => array( $offers, 'save' ),
 			'handoff'     => array( $handoff, 'send' ),
 			'chat'        => array( $this, 'chat' ),
 		) as $path => $callback ) {
@@ -65,7 +68,7 @@ final class ChatRoutes {
 				array(
 					'methods'             => 'POST',
 					'callback'            => $callback,
-					'permission_callback' => '__return_true',
+					'permission_callback' => $offers === $callback[0] ? array( $offers, 'permission' ) : '__return_true',
 				)
 			);
 		}
@@ -92,15 +95,21 @@ final class ChatRoutes {
 		if ( '' === $this->service || strlen( $request->get_body() ) > 32768 ) {
 			return ServiceEndpoint::error( 503 );
 		}
-		$address = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
-		if ( ! ( new RateLimit( 'chat_session', 60, 60 ) )->take( $address ) ) {
-			return ServiceEndpoint::error( 429 );
+		$existing_cap = (string) $request->get_header( ChatCapability::HEADER );
+		$existing     = '' !== $existing_cap ? $this->signer->verify( $existing_cap, time() ) : null;
+		$requested_id = $request->get_param( 'conversation_id' ) ?? 0;
+		$reuse_cap    = is_array( $existing ) && is_int( $requested_id ) && $requested_id > 0 && $existing['conv_id'] === $requested_id;
+		if ( ! $reuse_cap ) {
+			$address = hash_hmac( 'sha256', FormGuard::address(), wp_salt( 'auth' ) );
+			if ( ! ( new RateLimit( 'chat_session', 60, 60 ) )->take( $address ) ) {
+				return ServiceEndpoint::error( 429 );
+			}
 		}
 		$identity = Identity::current();
 		if ( $identity instanceof WP_Error ) {
 			return $identity;
 		}
-		$id = $request->get_param( 'conversation_id' ) ?? 0;
+		$id = $requested_id;
 		if ( ! is_int( $id ) || $id < 0 ) {
 			return ServiceEndpoint::error( 400 );
 		}
@@ -119,7 +128,8 @@ final class ChatRoutes {
 		if ( null === $claims ) {
 			return ServiceEndpoint::error( 503 );
 		}
-		$page = $this->pages->sanitize( $request->get_param( 'page' ) );
+		$page       = $this->pages->sanitize( $request->get_param( 'page' ) );
+		$comparison = $this->pages->comparison_ids( $page, $locale );
 		if ( isset( $page['url'] ) ) {
 			$page['url'] = ServiceEndpoint::page_url( $page['url'] );
 		}
@@ -128,11 +138,14 @@ final class ChatRoutes {
 			$page['draft_ids']   = array_column( $draft, 'product_id' );
 			$page['draft_lines'] = $draft;
 		}
-		$context  = array(
+		$context = array(
 			'page_context' => $page,
 			'draft'        => $draft,
 			'digest'       => hash( 'sha256', $token ),
 		);
+		if ( null !== $comparison ) {
+			$context['comparison_ids'] = $comparison;
+		}
 		$planning = ( new GenieContext() )->read( $request, $page, $locale );
 		if ( null !== $planning ) {
 			$context['planning_context'] = $planning;
@@ -156,8 +169,8 @@ final class ChatRoutes {
 			return ServiceEndpoint::error( 503 );
 		}
 		$receipts = array(
-			'handoff' => ContactRequest::cards( $id ),
-			'inquiry' => InquiryRequest::cards( $id ),
+			'handoff' => ContactRequest::cards( $id, $locale ),
+			'inquiry' => InquiryRequest::cards( $id, $locale ),
 		);
 		return SessionEndpoint::private_response(
 			array(
@@ -167,7 +180,7 @@ final class ChatRoutes {
 				'stream_url'      => rest_url( self::NS . self::PREFIX . 'chat' ),
 				'messages'        => $this->thread->ui_messages( $id, $revision, $locale, $receipts ),
 				'email'           => $uid > 0 ? (string) wp_get_current_user()->user_email : '',
-				'draft'           => self::names( $draft ),
+				'draft'           => ChatOffer::names( $draft, $locale ),
 				'contacts'        => $receipts['handoff'],
 				'inquiries'       => $receipts['inquiry'],
 			)
@@ -234,7 +247,12 @@ final class ChatRoutes {
 				return $this->store( $request, $claims, $token );
 			}
 			unset( $context['digest'], $context['session'] );
-			$context                += ChatCatalog::context( $brand, $claims['locale'] );
+			$context += ChatCatalog::context( $brand, $claims['locale'] );
+			// Apply the table's product and language rules to the current publication on every turn.
+			if ( ! empty( $context['comparison_ids'] ) ) {
+				$ids                       = ( new PublicationData() )->published( $context['comparison_ids'], $context['publication'], $claims['locale'] );
+				$context['comparison_ids'] = count( $ids ) >= 2 ? $ids : array();
+			}
 			$context['user_context'] = $this->users->mint();
 			$context['messages']     = $this->thread->ui_messages( $id, $context['publication']['source_revision'] );
 			$context['readings']     = $this->thread->readings( $id );
@@ -302,45 +320,6 @@ final class ChatRoutes {
 		$first = $this->thread->read( $id )['messages'][0]['content'] ?? '';
 		$this->conversations->title_from_first_message( $id, mb_substr( sanitize_text_field( $first ), 0, 80 ) );
 		return SessionEndpoint::private_response( array( 'ok' => true ) );
-	}
-
-	/**
-	 * Sign the current saved offer, then hand it to the existing atomic Woo writer.
-	 *
-	 * @param WP_REST_Request $request Customer clicked a committed card.
-	 */
-	public function draft( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$actions = new DraftActions();
-		$allowed = $actions->permission( $request );
-		if ( $allowed instanceof WP_Error ) {
-			return $allowed;
-		}
-		$id      = $request->get_param( 'conversation_id' );
-		$tool    = $request->get_param( 'tool_call_id' );
-		$product = $request->get_param( 'product_id' ) ?? 0;
-		if ( ! SessionEndpoint::same_origin( $request ) || ! is_int( $id ) || $id < 1 || ! is_string( $tool ) || '' === $tool || ! is_int( $product ) || $product < 0 || ! $this->conversations->may_use( $id ) ) {
-			return ServiceEndpoint::error( 403 );
-		}
-		try {
-			$manifest = Publication::catalog();
-		} catch ( \RuntimeException $error ) {
-			return PublicationDependencies::refused( 503 );
-		}
-		$items = $this->thread->draft_items( $id, $tool, $product, $manifest['source_revision'] );
-		if ( array() === $items ) {
-			return DraftProof::changed();
-		}
-		$proof = ( new DraftProof() )->offer( $items, $manifest );
-		if ( $proof instanceof WP_Error ) {
-			return $proof;
-		}
-		$request->set_param( 'proof', $proof );
-		$reply = $actions->draft( $request );
-		if ( $reply instanceof WP_REST_Response ) {
-			$lines = self::names( $this->pages->draft_lines() );
-			$reply->set_data( array( 'items' => array_map( static fn( array $line ): array => array( 'id' => $line['product_id'] ) + $line, $lines ) ) );
-		}
-		return $reply;
 	}
 
 	/**
@@ -447,26 +426,6 @@ final class ChatRoutes {
 			return true;
 		}
 		return (bool) $served;
-	}
-
-	/**
-	 * Resolve a read-only draft summary in Woo, separate from a write proof.
-	 *
-	 * @param list<array{product_id:int,quantity:int}> $lines Canonical draft.
-	 * @return list<array{product_id:int,quantity:int,name:string,sku:string}>
-	 */
-	private static function names( array $lines ): array {
-		$out = array();
-		foreach ( $lines as $line ) {
-			$product = wc_get_product( $line['product_id'] );
-			if ( $product instanceof \WC_Product ) {
-				$out[] = $line + array(
-					'name' => (string) $product->get_name(),
-					'sku'  => (string) $product->get_sku(),
-				);
-			}
-		}
-		return $out;
 	}
 
 	/**

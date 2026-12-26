@@ -142,6 +142,8 @@ body .cky-accordion-header-des {
     width: calc(100% - 16px) !important;
   }
   body .cky-consent-container .cky-consent-bar {
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 10px 12px 8px;
     border-radius: 14px;
   }
@@ -150,7 +152,8 @@ body .cky-accordion-header-des {
     font-size: 14px;
   }
   body .cky-notice-des {
-    max-height: 81px;
+    /* Use spare height for the full notice. Keep four lines scrollable on short screens. */
+    max-height: 4lh;
     overflow-y: auto;
   }
   body .cky-notice-group {
@@ -167,6 +170,8 @@ body .cky-accordion-header-des {
   body .cky-notice-btn-wrapper .cky-btn {
     min-width: 0;
     min-height: 44px;
+    width: 100%;
+    box-sizing: border-box;
     align-self: stretch;
     margin: 0;
     padding: 4px 8px;
@@ -213,4 +218,21 @@ body button.cky-banner-element {
 }
 #tv-footer-v2 .tv-footer-bar-legal .cky-banner-element:hover {
   color: #087f79;
+}
+
+/* Keep fixed consent choices from hiding account and planner controls.
+ * The banner stays visible, while the page gets enough scroll room to bring
+ * the focused inquiry, product or form field above it. */
+body:has(.cky-consent-container:not(.cky-hide)) :is(
+  .linker-account-main,
+  [data-linker-planner]
+) {
+  scroll-padding-block-end: clamp(12rem, 25svh, 16rem);
+  padding-block-end: clamp(12rem, 25svh, 16rem);
+}
+body:has(.cky-consent-container:not(.cky-hide)) :is(
+  .linker-account-main,
+  [data-linker-planner]
+) :is(a, button, input, select, textarea) {
+  scroll-margin-block-end: clamp(12rem, 25svh, 16rem);
 }

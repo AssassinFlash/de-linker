@@ -150,7 +150,7 @@
 			return hit.kind === "document" ? label("document") : hit.kind === "trade" ? label("trade") : label("answer");
 		}
 
-		function genieQuestion(query) {
+		function requestText(query, separator = "\n") {
 			var selected = [];
 			["brand", "type"].forEach(function (key) {
 				if (!filters || state[key] === "all") return;
@@ -164,13 +164,32 @@
 				if (count) count.remove();
 				selected.push(copy.textContent.trim());
 			});
-			return [query, selected.join(" · ")].filter(Boolean).join("\n");
+			return [query, selected.join(" · ")].filter(Boolean).join(separator);
+		}
+
+		// Use the native translated contact link. The adjacent matrix uses the same CSS class.
+		var contact = root.querySelector(".linker-library-contact");
+		var contactHref = contact && contact.getAttribute("href");
+
+		function syncContact(query) {
+			if (!contactHref) return;
+			if (!query) {
+				contact.setAttribute("href", contactHref);
+				return;
+			}
+			var url = new URL(contactHref, scope.location.href);
+			if (url.origin !== scope.location.origin || !/\/(contact|kontakt)\/?$/.test(url.pathname)) return;
+			url.searchParams.set("intent", "document");
+			url.searchParams.set("source", scope.location.origin + scope.location.pathname);
+			url.searchParams.set("search", requestText(query, " · "));
+			url.hash = "contact-form";
+			contact.href = url.href;
 		}
 
 		function updateQuestions() {
 			slice.call(scope.document.querySelectorAll('.linker-genie-chip[data-page-type="faq"][data-ask-message]')).forEach(function (chip) {
 				if (!chip.dataset.libraryQuestion) chip.dataset.libraryQuestion = chip.dataset.askMessage;
-				chip.dataset.askMessage = genieQuestion(chip.dataset.libraryQuestion);
+				chip.dataset.askMessage = requestText(chip.dataset.libraryQuestion);
 			});
 		}
 
@@ -179,7 +198,7 @@
 			link.className = "linker-library-genie";
 			link.setAttribute("data-linker-genie-open", "");
 			link.setAttribute("data-page-type", "faq");
-			var message = genieQuestion(query);
+			var message = requestText(query);
 			var address = new URL(genieUrl, scope.location.href);
 			address.searchParams.set("q", message);
 			link.href = address.href;
@@ -214,7 +233,18 @@
 				var text = scope.document.createElement("p");
 				text.textContent = label("empty");
 				empty.appendChild(text);
-				empty.appendChild(genieAction(query));
+				var actions = scope.document.createElement("div");
+				actions.className = "linker-library-actions";
+				actions.appendChild(genieAction(query));
+				if (contactHref && contact.getAttribute("href") !== contactHref) {
+					var link = scope.document.createElement("a");
+					link.className = "linker-library-request";
+					link.rel = "nofollow";
+					link.href = contact.href;
+					link.textContent = contact.textContent;
+					actions.appendChild(link);
+				}
+				empty.appendChild(actions);
 			}
 			ledger.appendChild(empty);
 			return ledger;
@@ -240,6 +270,7 @@
 
 		function renderSearch(page) {
 			var query = state.q.trim();
+			syncContact(query);
 			// The list is the active tab's half of the hits (the tab's own count is
 			// that half's size), and the field's counter is the whole match set.
 			var groups = lookup();
@@ -294,6 +325,7 @@
 		}
 
 		function reset() {
+			syncContact("");
 			updateFilterCounts();
 			placeFilters(false);
 			var host = root.querySelector("[data-library-results]");
@@ -462,7 +494,7 @@
 				function askGenie() {
 					closeSuggestions();
 					scope.dispatchEvent(new scope.CustomEvent("linker-genie-ask", {
-						detail: { message: genieQuestion(asked), opener: input },
+						detail: { message: requestText(asked), opener: input },
 					}));
 				}
 				if (isQuestion(asked)) {

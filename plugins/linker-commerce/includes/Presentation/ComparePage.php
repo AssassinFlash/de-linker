@@ -145,25 +145,7 @@ final class ComparePage {
 	 * @return array{ids:list<int>,capped:bool}
 	 */
 	private static function canonical_selection( string $raw ): array {
-		$ids  = array();
-		$seen = array();
-		foreach ( explode( ',', $raw ) as $token ) {
-			$id = Comparison::parse_ids( $token )['ids'][0] ?? 0;
-			if ( $id < 1 || isset( $seen[ $id ] ) ) {
-				continue;
-			}
-			$seen[ $id ] = true;
-			$source      = Publication::canonical_id( $id );
-			if ( $source > 0 && ! in_array( $source, $ids, true ) ) {
-				$ids[] = $source;
-			}
-			// One additional identity is enough to retain the existing capped warning.
-			if ( count( $ids ) > Comparison::MAX_PRODUCTS ) {
-				break;
-			}
-		}
-
-		return Comparison::parse_ids( implode( ',', $ids ) );
+		return ComparisonLinks::parse_ids( $raw, Publication::canonical_id( ... ) );
 	}
 
 	/** The current comparison page, including a twin with its own slug. */
@@ -294,15 +276,16 @@ final class ComparePage {
 	 * @param bool $include_price Show the price row governed by the viewer's account.
 	 */
 	private function comparison_table( bool $include_price ): string {
-		$parsed     = $this->selection();
-		$comparison = array() === $parsed['ids'] ? array(
+		$parsed      = $this->selection();
+		$comparison  = array() === $parsed['ids'] ? array(
 			'products' => array(),
 			'rows'     => array(),
 			'specs'    => array(),
 		) : $this->comparison->of( $parsed['ids'], self::language() );
-		$columns    = $comparison['products'];
+		$columns     = $comparison['products'];
+		$visible_ids = array_column( $columns, 'product_id' );
 
-		$html = '<div id="linker-compare" class="linker-compare" data-compare-identities="' . esc_attr( (string) wp_json_encode( self::identities( array_column( $columns, 'product_id' ) ) ) ) . '" data-compare-ids="' . esc_attr( implode( ',', array_column( $columns, 'product_id' ) ) ) . '">';
+		$html = '<div id="linker-compare" class="linker-compare" data-compare-identities="' . esc_attr( (string) wp_json_encode( self::identities( $visible_ids ) ) ) . '" data-compare-ids="' . esc_attr( implode( ',', $visible_ids ) ) . '">';
 		if ( $parsed['capped'] ) {
 			$html .= sprintf(
 				'<p class="linker-compare-note mb-4 text-sm text-neutral-600" role="status">%s</p>',
@@ -318,7 +301,9 @@ final class ComparePage {
 		if ( count( $columns ) < Comparison::MAX_PRODUCTS ) {
 			$html .= '<div class="linker-compare-picker" data-compare-picker data-search-url="' . esc_url( rest_url( 'linker/v1/catalog-search' ) ) . '" data-language="' . esc_attr( self::language() ) . '" data-page-url="' . esc_url( $this->page_url() ) . '" data-min="' . \Linker\Commerce\Products\ProductSearch::MIN_LENGTH . '" data-no-matches="' . esc_attr__( 'No more matching products.', 'linker-commerce' ) . '" data-failed="' . esc_attr__( 'Search is unavailable. Try again.', 'linker-commerce' ) . '">';
 			$html .= '<label for="compare-search">' . esc_html__( 'Add a product to compare', 'linker-commerce' ) . '</label>';
-			$html .= '<input id="compare-search" type="search" autocomplete="off" placeholder="' . esc_attr__( 'Search by model, item number or power', 'linker-commerce' ) . '"><ul data-compare-matches></ul><p role="status"></p></div>';
+			$html .= '<input id="compare-search" type="search" autocomplete="off" placeholder="H2-10K-T3" aria-describedby="compare-search-help">';
+			$html .= '<small id="compare-search-help" class="mt-2 block text-sm text-neutral-600">' . esc_html__( 'Search by model, item number or power', 'linker-commerce' ) . '</small>';
+			$html .= '<ul data-compare-matches></ul><p role="status"></p></div>';
 		}
 		/* translators: %s: comma-separated product names. */
 		$message = $columns ? sprintf( __( 'Hello Linker team, could you help me compare these models: %s?', 'linker-commerce' ), implode( ', ', array_column( $columns, 'title' ) ) ) : '';
@@ -358,7 +343,7 @@ final class ComparePage {
 				$html    .= '<button type="button" data-compare-toggle-specs data-all-label="' . esc_attr( $all_rows ) . '" data-core-label="' . esc_attr( $de ? 'Kernwerte anzeigen' : 'Show core specifications' ) . '" aria-expanded="false" hidden>' . esc_html( $all_rows ) . '</button>';
 			}
 		}
-		$html .= '<p class="linker-compare-actions mb-4 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a> · ' . $chat . '</p>';
+		$html .= '<p class="linker-compare-actions mb-4 flex flex-wrap items-center gap-2 text-sm"><a class="text-(--proto-accent) underline" rel="nofollow" href="' . esc_url( $this->page_url() ) . '">' . esc_html__( 'Clear comparison', 'linker-commerce' ) . '</a>' . ContactChannels::form_assistant() . $chat . '</p>';
 		$html .= '<p class="linker-compare-hint" data-compare-scroll-hint data-columns="' . count( $columns ) . '">' . esc_html__( 'Scroll sideways to compare products.', 'linker-commerce' ) . '</p>';
 		$html .= '<div class="linker-compare-scroll overflow-x-auto" role="region" tabindex="0" aria-label="' . esc_attr__( 'Product comparison table', 'linker-commerce' ) . '">';
 		$html .= '<table class="linker-compare-table w-full border-collapse text-sm" style="--compare-column-count:' . count( $columns ) . '">';
@@ -377,7 +362,8 @@ final class ComparePage {
 
 		$html .= $this->row( __( 'Item number', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['sku'], $columns ) );
 		if ( $include_price ) {
-			$html .= $this->row( __( 'Net price', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['price_visible'] ? $column['price'] : AccountLinks::comparison_price( $column['price'] ), $columns ), true );
+			$return_url = $this->page_url( $visible_ids, $parsed['capped'] );
+			$html      .= $this->row( __( 'Net price', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['price_visible'] ? $column['price'] : AccountLinks::comparison_price( $column['price'], $return_url ), $columns ), true );
 		}
 		$html .= $this->row( __( 'Availability', 'linker-commerce' ), array_map( static fn( array $column ): string => $column['availability'], $columns ) );
 		foreach ( $comparison['rows'] as $dimension ) {

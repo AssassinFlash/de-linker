@@ -84,6 +84,7 @@ final class IssuerTest extends TestCase {
 		WP_Mock::userFunction( 'wp_delete_file', array( 'return' => static fn ( string $file ): bool => unlink( $file ) ) );
 		WP_Mock::userFunction( 'wp_timezone', array( 'return' => new \DateTimeZone( 'Europe/Berlin' ) ) );
 		WP_Mock::userFunction( 'wp_date', array( 'return' => static fn ( string $format, int $time ): string => gmdate( 'Y-m-d', $time ) ) );
+		WP_Mock::userFunction( 'wc_get_price_decimals', array( 'return' => 2 ) );
 		WP_Mock::userFunction( 'wc_price', array( 'return' => static fn ( float $amount ): string => '€' . number_format( $amount, 2 ) ) );
 		WP_Mock::userFunction( 'sanitize_email', array( 'return' => static fn ( string $email ): string => $email ) );
 		WP_Mock::userFunction( 'get_option', array( 'return' => fn ( string $name, $default_value = false ) => $this->option_values[ $name ] ?? $default_value ) );
@@ -188,8 +189,11 @@ final class IssuerTest extends TestCase {
 	private function inquiry( string $status = Statuses::RECEIVED, string $number = '', bool $priced = true, int $id = 20, int $owner = 0 ) {
 		$line = Mockery::mock( WC_Order_Item_Product::class );
 		$line->allows( 'get_meta' )->with( '_linker_price_reason' )->andReturn( $priced ? '' : 'unpriced' );
+		$line->allows( 'get_subtotal' )->andReturn( $priced ? '1680' : '0' );
 		$line->allows( 'get_total' )->andReturn( $priced ? '1680' : '0' );
 		$line->allows( 'get_product' )->andReturn( null );
+		$line->allows( 'get_product_id' )->andReturn( 15 );
+		$line->allows( 'get_variation_id' )->andReturn( 0 );
 		$line->allows( 'get_name' )->andReturn( 'SAJ H2-10K-T3' );
 		$line->allows( 'get_quantity' )->andReturn( 1 );
 		$order = Mockery::mock( WC_Order::class );
@@ -212,7 +216,7 @@ final class IssuerTest extends TestCase {
 		$order->allows( 'get_billing_company' )->andReturn( 'Solarbau GmbH' );
 		$order->allows( 'get_formatted_billing_full_name' )->andReturn( 'Maria Beispiel' );
 		$order->allows( 'get_billing_email' )->andReturn( 'maria@example.test' );
-		$order->allows( 'get_subtotal' )->andReturn( 1680.0 );
+		$order->allows( 'get_total_tax' )->andReturn( '319.20' );
 		$order->allows( 'get_total' )->andReturn( '1999.20' );
 		$this->orders[ $id ] = $order;
 		$order->allows( 'read_meta_data' );
@@ -257,7 +261,7 @@ final class IssuerTest extends TestCase {
 			}
 		);
 		$order->expects( 'calculate_totals' )->with( true )->once()->ordered();
-			$order->expects( 'update_status' )->with( Statuses::QUOTATION, "Quotation DLK-QT-$year-0001 issued." )->ordered();
+			$order->expects( 'update_status' )->with( Statuses::QUOTATION, "Quotation DLK-QT-$year-0001 issued." )->andReturn( true )->ordered();
 			$this->expect_rendering();
 
 			$this->assertSame( "DLK-QT-$year-0001", $this->issuer()->issue( $order ) );
@@ -269,6 +273,19 @@ final class IssuerTest extends TestCase {
 		$this->assertStringContainsString( 'Require all denied', (string) file_get_contents( $this->uploads . '/quotation/.htaccess' ) );
 	}
 
+	/** A failed Woo status transition cannot be reported as an issued document. */
+	public function test_failed_status_does_not_confirm_issue(): void {
+		$order = $this->inquiry();
+		$order->allows( 'calculate_totals' );
+		$order->allows( 'update_meta_data' );
+		$order->expects( 'update_status' )->andReturn( false );
+		$this->expect_rendering();
+
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'Quotation issue could not be confirmed. Reload the inquiry before trying again.' );
+		$this->issuer()->issue( $order );
+	}
+
 	/**
 	 * When another request takes the number meanwhile, the PDF is discarded and rendered again with the next number.
 	 */
@@ -276,7 +293,7 @@ final class IssuerTest extends TestCase {
 		$this->competitors = 1;
 		$order             = $this->inquiry();
 		$order->allows( 'update_meta_data' );
-		$order->allows( 'update_status' );
+		$order->allows( 'update_status' )->andReturn( true );
 		$order->allows( 'calculate_totals' );
 		$year = ( new \DateTimeImmutable( 'now', new \DateTimeZone( 'Europe/Berlin' ) ) )->format( 'Y' );
 		$this->expect_rendering();
@@ -305,7 +322,7 @@ final class IssuerTest extends TestCase {
 		$this->option_values['linker_quotation_claim_20'] = (string) time();
 		$order = $this->inquiry();
 		$order->allows( 'update_meta_data' );
-		$order->allows( 'update_status' );
+		$order->allows( 'update_status' )->andReturn( true );
 		$order->allows( 'calculate_totals' )->never();
 
 		try {
@@ -323,7 +340,7 @@ final class IssuerTest extends TestCase {
 		$this->option_values['linker_quotation_claim_20'] = (string) ( time() - 2 * HOUR_IN_SECONDS );
 		$order = $this->inquiry();
 		$order->allows( 'update_meta_data' );
-		$order->allows( 'update_status' );
+		$order->allows( 'update_status' )->andReturn( true );
 		$order->allows( 'calculate_totals' );
 		$year = ( new \DateTimeImmutable( 'now', new \DateTimeZone( 'Europe/Berlin' ) ) )->format( 'Y' );
 		$this->expect_rendering();
@@ -337,7 +354,7 @@ final class IssuerTest extends TestCase {
 	public function test_releases_the_claim_in_both_endings(): void {
 		$order = $this->inquiry();
 		$order->allows( 'update_meta_data' );
-		$order->allows( 'update_status' );
+		$order->allows( 'update_status' )->andReturn( true );
 		$order->allows( 'calculate_totals' )->andThrow( new RuntimeException( 'body fails' ) );
 
 		try {
@@ -405,7 +422,7 @@ final class IssuerTest extends TestCase {
 		) as $id => $sequence ) {
 			$order = $this->inquiry( Statuses::RECEIVED, '', true, $id );
 			$order->allows( 'update_meta_data' );
-			$order->allows( 'update_status' );
+			$order->allows( 'update_status' )->andReturn( true );
 			$order->allows( 'calculate_totals' );
 			$this->assertSame( "DLK-QT-$year-$sequence", $issuer->issue( $order ) );
 		}

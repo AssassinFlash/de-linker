@@ -100,74 +100,6 @@ final class AccountTemplatesTest extends TestCase {
 		$this->assertSame( '/woo/orders.php', ( new AccountTemplates() )->template( '/woo/orders.php', 'myaccount/orders.php' ) );
 	}
 
-	/** The tab only narrows statuses, without replacing Woo's ownership/paging. */
-	public function test_open_tab_keeps_customer_and_pagination(): void {
-		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( string $value ): string => stripslashes( $value ) ) );
-		WP_Mock::userFunction( 'sanitize_key', array( 'return' => static fn ( string $value ): string => (string) preg_replace( '/[^a-z0-9_-]/', '', strtolower( $value ) ) ) );
-		$adapter = new AccountTemplates();
-		$query   = array(
-			'customer_id' => 3,
-			'page'        => 2,
-			'limit'       => 10,
-			'paginate'    => true,
-		);
-		unset( $_GET['inquiry-status'] );
-		$this->assertSame( $query, $adapter->orders_query( $query ) );
-		$_GET['inquiry-status'] = 'open';
-		try {
-			$this->assertSame( $query + array( 'status' => array( 'inquiry-received', 'quotation-issued' ) ), $adapter->orders_query( $query ) );
-		} finally {
-			unset( $_GET['inquiry-status'] );
-		}
-	}
-
-	/** State shortcuts only narrow Woo's own query; arbitrary states are ignored. */
-	public function test_state_shortcuts_preserve_customer_and_paging(): void {
-		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( string $value ): string => stripslashes( $value ) ) );
-		WP_Mock::userFunction( 'sanitize_key', array( 'return' => static fn ( string $value ): string => (string) preg_replace( '/[^a-z0-9_-]/', '', strtolower( $value ) ) ) );
-		$adapter = new AccountTemplates();
-		$query   = array(
-			'customer_id' => 5,
-			'page'        => 2,
-			'limit'       => 10,
-			'paginate'    => true,
-		);
-		try {
-			foreach ( array( 'inquiry-received', 'quotation-issued', 'completed', 'cancelled' ) as $status ) {
-				$_GET['inquiry-status'] = $status;
-				$this->assertSame( $query + array( 'status' => array( $status ) ), $adapter->orders_query( $query ) );
-			}
-			$_GET['inquiry-status'] = 'processing';
-			$this->assertSame( $query, $adapter->orders_query( $query ) );
-			$_GET['inquiry-status'] = array( 'completed' );
-			// @phpstan-ignore method.alreadyNarrowedType (the guard is the point: an array in $_GET must be ignored, not fatal. PHPStan proves the guarded branch dead and reads the assertion as redundant; at runtime it is the assertion.)
-			$this->assertSame( $query, $adapter->orders_query( $query ) );
-		} finally {
-			unset( $_GET['inquiry-status'] );
-		}
-	}
-
-	/** An exact lookup reaches an older order without widening Woo's customer scope. */
-	public function test_inquiry_number_search_preserves_customer_and_paging(): void {
-		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( string $value ): string => $value ) );
-		WP_Mock::passthruFunction( 'sanitize_text_field' );
-		$adapter = new AccountTemplates();
-		$query   = array(
-			'customer' => 5,
-			'page'     => 1,
-			'paginate' => true,
-		);
-
-		try {
-			$_GET['inquiry_number'] = ' #7541 ';
-			$this->assertSame( $query + array( 'post__in' => array( 7541 ) ), $adapter->orders_query( $query ) );
-			$_GET['inquiry_number'] = '7541x';
-			$this->assertSame( $query + array( 'post__in' => array( 0 ) ), $adapter->orders_query( $query ) );
-		} finally {
-			unset( $_GET['inquiry_number'] );
-		}
-	}
-
 	/** Native page links retain selection instead of silently widening on page two. */
 	public function test_pagination_keeps_selected_state(): void {
 		WP_Mock::userFunction( 'wp_unslash', array( 'return' => static fn ( string $value ): string => $value ) );
@@ -202,14 +134,15 @@ final class AccountTemplatesTest extends TestCase {
 		$order->allows( 'get_formatted_order_total' )->andReturn( '€1.00' );
 		$order->allows( 'get_item_count' )->andReturn( 3 );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( '' );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Planning\Context::META )->andReturn( '' );
 		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\Issuer::NUMBER_META )->andReturn( '' );
 		$order->allows( 'get_view_order_url' )->andReturn( 'https://example.test/my-account/inquiry/20/' );
 		$first = Mockery::mock( \WC_Order_Item_Product::class );
 		$first->allows( 'get_quantity' )->andReturn( 2 );
-		$first->allows( 'get_meta' )->with( \Linker\Commerce\Gating\PriceDisplay::ITEM_REASON_META )->andReturn( '' );
+		$first->allows( 'get_total' )->andReturn( '0.50' );
 		$second = Mockery::mock( \WC_Order_Item_Product::class );
 		$second->allows( 'get_quantity' )->andReturn( 1 );
-		$second->allows( 'get_meta' )->with( \Linker\Commerce\Gating\PriceDisplay::ITEM_REASON_META )->andReturn( '' );
+		$second->allows( 'get_total' )->andReturn( '0.50' );
 		$order->allows( 'get_items' )->andReturn( array( $first, $second ) );
 
 		$row = ( new AccountTemplates() )->inquiry_row( $order );
@@ -254,7 +187,7 @@ final class AccountTemplatesTest extends TestCase {
 		WP_Mock::userFunction( 'number_format_i18n', array( 'return' => static fn ( int $count ): string => (string) $count ) );
 		$item = Mockery::mock( \WC_Order_Item_Product::class );
 		$item->allows( 'get_quantity' )->andReturn( 1 );
-		$item->allows( 'get_meta' )->with( \Linker\Commerce\Gating\PriceDisplay::ITEM_REASON_META )->andReturn( '' );
+		$item->allows( 'get_total' )->andReturn( '1.00' );
 		$priced   = $this->inquiry( Statuses::RECEIVED, array( $item ) );
 		$unpriced = $this->inquiry( Statuses::RECEIVED );
 		$priced->allows( 'get_customer_id' )->andReturn( 5 );
@@ -446,10 +379,12 @@ final class AccountTemplatesTest extends TestCase {
 		foreach ( array( 'inquiry-received', 'quotation-issued', 'completed', 'cancelled' ) as $status ) {
 			$this->assertStringContainsString( 'data-status="' . $status . '"', $html );
 		}
+		$this->assertStringContainsString( '</span>Quotations</span>', $html );
 		// Three orders: one per state, none cancelled.
 		$this->assertSame( 3, substr_count( $html, '<span class="linker-account-tile-count">1</span>' ) );
 		$this->assertStringContainsString( '<span class="linker-account-tile-count">0</span>', $html );
 		$this->assertSame( 3, substr_count( $html, 'linker-account-row-number' ) );
+		$this->assertSame( 3, substr_count( $html, 'linker-account-row-count' ) );
 		$this->assertSame( 3, substr_count( $html, '#20' ) );
 		$this->assertStringContainsString( 'linker-account-panel', $html );
 		$this->assertStringContainsString( 'linker-account-empty', $html );
@@ -661,6 +596,7 @@ final class AccountTemplatesTest extends TestCase {
 		$order->allows( 'get_items' )->andReturn( $items );
 		$order->allows( 'get_item_count' )->andReturn( count( $items ) );
 		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( '' );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Planning\Context::META )->andReturn( '' );
 		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\Issuer::NUMBER_META )->andReturn( '' );
 		$order->allows( 'get_date_created' )->andReturn( null );
 		$order->allows( 'get_formatted_order_total' )->andReturn( '€1.00' );

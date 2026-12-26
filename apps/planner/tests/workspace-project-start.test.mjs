@@ -81,7 +81,10 @@ async function runProjectComparison(
 	};
 	const startAt = "2020-01-01T10:00:00Z";
 	const endAt = "2020-01-01T10:30:00Z";
-	const csv = "Timestamp,Load\n" + startAt + ",3\n2020-01-01T10:15:00Z,7\n";
+	const csv =
+		"Timestamp,Load,Incorrect heading\n" +
+		startAt +
+		",3,--\n2020-01-01T10:15:00Z,7,--\n";
 	const opened = [];
 	const client = {
 		invalidate() {},
@@ -305,13 +308,28 @@ async function runProjectComparison(
 
 	const fileInput = field("load_profile");
 	assert.equal(fileInput?.type, "file");
-	await act(async () => {
-		Object.defineProperty(fileInput, "files", {
-			value: [new File([csv], "workshop-meter.csv", { type: "text/csv" })],
+	async function pick(content, name) {
+		await act(async () => {
+			Object.defineProperty(fileInput, "files", {
+				configurable: true,
+				value: [new File([content], name, { type: "text/csv" })],
+			});
+			fileInput.dispatchEvent(new window.Event("change", { bubbles: true }));
 		});
-		fileInput.dispatchEvent(new window.Event("change", { bubbles: true }));
-	});
+	}
+	if (!rejectedProfile && !unknownPhase) {
+		await pick("Time;Load\n00:00;17", "first.csv");
+		await select("load_profile_delimiter", ";");
+		await enter(field("load_profile_rights"), "Only for first.csv");
+		await pick(csv, "workshop-meter.csv");
+		assert.equal(field("load_profile_rights").value, "");
+		assert.equal(field("load_profile_delimiter").value, "");
+		assert.deepEqual(calls, []);
+	} else await pick(csv, "workshop-meter.csv");
 	await select("load_profile_delimiter", ",");
+	await until(() =>
+		byLabel("Value column")?.querySelector('option[value="Load"]'),
+	);
 	if (unknownPhase) {
 		const link = document.querySelector("a[hreflang]");
 		const click = new window.MouseEvent("click", {
@@ -328,9 +346,9 @@ async function runProjectComparison(
 		field("load_profile_rights"),
 		"Customer site meter; permission granted.",
 	);
-	await enter(byLabel("Timestamp column"), "Timestamp");
-	await enter(
-		byLabel("Value column"),
+	await select("Timestamp column", "Timestamp");
+	await select(
+		"Value column",
 		rejectFirstMapping ? "Incorrect heading" : "Load",
 	);
 	await select("Value meaning and unit", "interval_average_kw");
@@ -386,8 +404,7 @@ async function runProjectComparison(
 			rejectedProfile === "correct"
 				? field("profile_interval_minutes")
 				: byLabel("Value column");
-		const editedText =
-			rejectedProfile === "correct" ? "-1" : "Load corrected before switching";
+		const editedText = rejectedProfile === "correct" ? "-1" : "Load";
 		const revealed = [];
 		const scrolling = t.mock.method(
 			window.HTMLElement.prototype,
@@ -396,7 +413,8 @@ async function runProjectComparison(
 				revealed.push([this, options]);
 			},
 		);
-		await enter(editedField, editedText);
+		if (rejectedProfile === "correct") await enter(editedField, editedText);
+		else await select("Value column", editedText);
 		assert.equal(revealed.length, 0);
 		for (let click = 0; click < 2; click++) {
 			const previousReveals = revealed.length;
@@ -429,7 +447,7 @@ async function runProjectComparison(
 			findForm()?.querySelector('[name="load_profile_source"]'),
 		);
 		form = findForm();
-		assert.equal(byLabel("Value column").value, "Incorrect heading");
+		await until(() => byLabel("Value column")?.value === "Incorrect heading");
 		assert.equal(field("load_profile_source").value, "workshop-meter.csv");
 		if (rejectedProfile === "discard") {
 			const discard = [...form.querySelectorAll("button")].find(
@@ -438,7 +456,7 @@ async function runProjectComparison(
 			assert.ok(discard);
 			await act(async () => discard.click());
 		} else {
-			await enter(byLabel("Value column"), "Load");
+			await select("Value column", "Load");
 			await act(async () =>
 				form.querySelector('button[type="submit"]').click(),
 			);
@@ -629,6 +647,14 @@ test("visitors with project data can open setup from the comparison and keep the
 	});
 	await enter(document.querySelector('[name="annual_load_kwh"]'), "7200");
 	await enter(document.querySelector('[name="site_pv_kw"]'), "11.09");
+	const reveals = [];
+	t.mock.method(
+		window.HTMLElement.prototype,
+		"scrollIntoView",
+		function (options) {
+			if (this.closest("form")) reveals.push({ target: this, options });
+		},
+	);
 	await act(async () => setup().click());
 	await until(() => document.querySelector('select[name="system_scope"]'));
 	assert.equal(location.hash, "#sc-project");
@@ -644,6 +670,14 @@ test("visitors with project data can open setup from the comparison and keep the
 		"it_lv_generation_spi",
 	);
 	assert.equal(document.activeElement.textContent, "What is the project?");
+	assert.equal(
+		reveals.length,
+		1,
+		"Opening project details reveals the form once",
+	);
+	assert.equal(reveals[0].target, document.activeElement);
+	assert.equal(reveals[0].options.block, "start");
+	assert.equal(reveals[0].options.behavior, "instant");
 	assert.equal(new URL(location.href).searchParams.get("project"), null);
 	assert.equal(new URL(location.href).searchParams.get("plz"), "0150");
 	assert.equal(document.querySelector('a[hreflang="de"]').hash, "#sc-project");
@@ -677,6 +711,11 @@ test("visitors with project data can open setup from the comparison and keep the
 		"A visitor can bring annual usage into the preliminary comparison",
 	);
 	await enter(annual, "6412");
+	assert.equal(
+		reveals.length,
+		1,
+		"Editing details keeps the current scroll position",
+	);
 	assert.equal(document.querySelector("h1").textContent, "Oslo storage");
 	assert.match(document.querySelector("aside").textContent, /6412 kWh/);
 
@@ -782,6 +821,11 @@ test("visitors with project data can open setup from the comparison and keep the
 		() => document.querySelectorAll('[role="listitem"]').length === 1,
 	);
 	assert.ok(start());
+	assert.equal(
+		reveals.length,
+		1,
+		"History and project list refreshes preserve the scroll position",
+	);
 	assert.equal(
 		document.querySelector('input[name="project_title"]').value,
 		"Oslo storage",

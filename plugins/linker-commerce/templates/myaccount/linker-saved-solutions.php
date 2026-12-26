@@ -11,7 +11,9 @@
  */
 
 use Linker\Commerce\Account\DocumentDownload;
+use Linker\Commerce\Account\SavedSolutionReview;
 use Linker\Commerce\Account\SavedSolutions;
+use Linker\Commerce\Planning\LegacyRoutes;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,8 +34,9 @@ endif;
 	</thead>
 	<tbody>
 		<?php
-		foreach ( $solutions as $linker_solution ) :
-			$linker_items = $saved->historical_items( $linker_solution->ID );
+		foreach ( SavedSolutionReview::for_customer( $solutions, $saved ) as $linker_review ) :
+			$linker_solution = $linker_review['solution'];
+			$linker_items    = $linker_review['items'];
 			?>
 			<tr id="<?php echo esc_attr( 'linker-solution-' . $linker_solution->ID ); ?>">
 				<th scope="row" data-title="<?php esc_attr_e( 'Solution', 'linker-commerce' ); ?>"><?php echo esc_html( $linker_solution->post_title ); ?></th>
@@ -46,10 +49,18 @@ endif;
 					?>
 				</td>
 				<td>
-					<form method="post" class="linker-solution-to-draft">
-						<?php wp_nonce_field( SavedSolutions::ADD_ACTION . '_' . $linker_solution->ID ); ?>
-						<button type="submit" class="woocommerce-button button" name="<?php echo esc_attr( SavedSolutions::ADD_ACTION ); ?>" value="<?php echo esc_attr( (string) $linker_solution->ID ); ?>"><?php esc_html_e( 'Add to solution draft', 'linker-commerce' ); ?></button>
-					</form>
+					<?php if ( $linker_review['can_add'] ) : ?>
+						<form method="post" class="linker-solution-to-draft">
+							<?php wp_nonce_field( SavedSolutions::ADD_ACTION . '_' . $linker_solution->ID ); ?>
+							<button type="submit" class="woocommerce-button button" name="<?php echo esc_attr( SavedSolutions::ADD_ACTION ); ?>" value="<?php echo esc_attr( (string) $linker_solution->ID ); ?>"><?php esc_html_e( 'Add to solution draft', 'linker-commerce' ); ?></button>
+						</form>
+					<?php else : ?>
+						<p><?php esc_html_e( 'This saved solution needs a new calculation before it can be added to your solution draft.', 'linker-commerce' ); ?></p>
+						<?php $linker_url = LegacyRoutes::url( $linker_solution->ID ); ?>
+						<?php if ( '' !== $linker_url ) : ?>
+							<a class="woocommerce-button button" href="<?php echo esc_url( $linker_url ); ?>"><?php esc_html_e( 'Open the Solution Configurator', 'linker-commerce' ); ?></a>
+						<?php endif; ?>
+					<?php endif; ?>
 					<?php if ( '' !== $saved->report_path( $linker_solution->ID ) ) : ?>
 						<a class="woocommerce-button button linker-report" href="<?php echo esc_url( DocumentDownload::report_url( $linker_solution->ID ) ); ?>"><?php esc_html_e( 'Design report (PDF)', 'linker-commerce' ); ?></a>
 					<?php endif; ?>

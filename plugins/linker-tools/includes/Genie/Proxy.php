@@ -9,7 +9,6 @@ declare( strict_types = 1 );
 
 namespace Linker\Tools\Genie;
 
-use Linker\Commerce\Protection\Identity;
 use Linker\Tools\Cache\DynamicHtml;
 use Linker\Tools\Protection\Resources;
 use WP_Error;
@@ -91,6 +90,7 @@ class Proxy {
 	 * @param Attachments|null                                                                            $attachments   Checks a turn's files; a default one is built when omitted.
 	 * @param string|null                                                                                 $token         The shared service token; read from TOKEN_CONSTANT when null (tests pass one).
 	 * @param PublicationGuard|null                                                                       $publication Current publication source.
+	 * @param GenieTransport|null                                                                         $transport   Authenticated upstream transport override.
 	 */
 	public function __construct(
 		private readonly Conversations $conversations,
@@ -101,7 +101,8 @@ class Proxy {
 		?ConversationMail $mail = null,
 		?Attachments $attachments = null,
 		?string $token = null,
-		?PublicationGuard $publication = null
+		?PublicationGuard $publication = null,
+		?GenieTransport $transport = null
 	) {
 		$this->thread       = $thread ?? new Thread();
 		$this->user_context = $user_context ?? new UserContext();
@@ -109,7 +110,8 @@ class Proxy {
 		$this->mail         = $mail ?? new ConversationMail( $conversations, $this->thread );
 		$this->attachments  = $attachments ?? new Attachments();
 		$this->publication  = $publication ?? new PublicationGuard();
-		$this->token        = $token ?? ( defined( self::TOKEN_CONSTANT ) ? (string) constant( self::TOKEN_CONSTANT ) : '' );
+		$shared_token       = $token ?? ( defined( self::TOKEN_CONSTANT ) ? (string) constant( self::TOKEN_CONSTANT ) : '' );
+		$this->transport    = $transport ?? new GenieTransport( $shared_token, $fetch );
 	}
 
 	/**
@@ -120,11 +122,11 @@ class Proxy {
 	private readonly PublicationGuard $publication;
 
 	/**
-	 * The shared service token; '' when the site has none.
+	 * The authenticated upstream transport.
 	 *
-	 * @var string
+	 * @var GenieTransport
 	 */
-	private readonly string $token;
+	private readonly GenieTransport $transport;
 
 	/**
 	 * Checks a turn's files (#236).
@@ -166,7 +168,7 @@ class Proxy {
 	 */
 	public function register(): void {
 		( new DraftActions() )->register();
-		( new ChatRoutes( $this->conversations, $this->thread, $this->pages, $this->user_context, $this->token ) )->register();
+		( new ChatRoutes( $this->conversations, $this->thread, $this->pages, $this->user_context, $this->transport->token() ) )->register();
 		add_filter( 'linker_tools_restored_reply', array( PublicationGuard::class, 'restored' ), 10, 2 );
 		add_filter( 'linker_tools_restored_reply', array( \Linker\Tools\Planner\GenieSources::class, 'replayed' ), 11, 2 );
 		add_filter( 'rest_post_dispatch', array( $this, 'turn_headers' ), 99, 3 );
@@ -491,7 +493,7 @@ class Proxy {
 	 * @param WP_REST_Request $request Frontend turn.
 	 */
 	private function begin( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$base = $this->base();
+		$base = $this->transport->base();
 		if ( '' === $base ) {
 			return self::unrecorded( new WP_Error( 'linker_genie_unconfigured', 'Genie is not configured.', array( 'status' => 503 ) ) );
 		}
@@ -692,7 +694,7 @@ class Proxy {
 		if ( Conversations::POST_TYPE !== get_post_type( $post_id ) ) {
 			return;
 		}
-		$base = $this->base();
+		$base = $this->transport->base();
 		$code = '' === $base ? 503 : $this->post_status( $base . "/assistant/conversation/{$post_id}/forget", array() );
 		if ( $code >= 400 && function_exists( 'wc_get_logger' ) ) {
 			wc_get_logger()->error(
@@ -703,31 +705,13 @@ class Proxy {
 	}
 
 	/**
-	 * The service's address without a trailing slash; '' when Genie is not
-	 * configured (no address, or no shared token, which is logged).
-	 */
-	private function base(): string {
-		$base = rtrim( (string) get_option( self::OPTION, '' ), '/' );
-		if ( '' !== $base && '' === $this->token ) {
-			if ( function_exists( 'wc_get_logger' ) ) {
-				wc_get_logger()->error(
-					sprintf( 'Genie: %s is not defined in wp-config.php; Genie is closed.', self::TOKEN_CONSTANT ),
-					array( 'source' => 'linker-genie' )
-				);
-			}
-			return '';
-		}
-		return $base;
-	}
-
-	/**
 	 * Forwards one customer vote to the service's log of the same turn.
 	 *
 	 * @param WP_REST_Request $request Request with `id` and `vote`.
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function vote( WP_REST_Request $request ) {
-		$base = $this->base();
+		$base = $this->transport->base();
 		if ( '' === $base ) {
 			return new WP_Error( 'linker_genie_unconfigured', 'Genie is not configured.', array( 'status' => 503 ) );
 		}
@@ -757,131 +741,24 @@ class Proxy {
 	}
 
 	/**
-	 * POST JSON to the service; returns the raw body (SSE text).
+	 * Compatibility seam for the existing reflection/integration contract.
 	 *
-	 * @param string               $url  Service URL.
-	 * @param array<string, mixed> $body Request body.
-	 * @param float                $timeout Remaining HTTP budget in seconds.
+	 * @param string               $url     Service URL.
+	 * @param array<string, mixed> $body    Request body.
+	 * @param float                $timeout Remaining HTTP budget.
 	 * @return string|WP_Error
 	 */
 	private function post( string $url, array $body, float $timeout = self::TURN_BUDGET ) {
-		if ( is_callable( $this->fetch ) ) {
-			// A turn answers with its body string; anything else (the vote
-			// test contract's int status) is no stream and maps to 502.
-			$answer = ( $this->fetch )( $url, $body, $this->headers() );
-			if ( is_string( $answer ) ) {
-				return $answer;
-			}
-			return new WP_Error( 'linker_genie_upstream', 'Genie did not answer.', array( 'status' => 502 ) );
-		}
-		$started  = microtime( true );
-		$response = wp_remote_post(
-			$url,
-			array(
-				'headers' => array(
-					'Content-Type'              => 'application/json',
-					'Accept'                    => 'text/event-stream',
-					self::TOKEN_HEADER          => $this->token,
-					'X-Linker-Resource-Subject' => $this->resource_subject( $body ),
-				),
-				'body'    => (string) wp_json_encode( $body ),
-				// Current Woo checks surround the service's bounded work.
-				// HTTP and the later commit lock share the native operation
-				// window; this does not extend model or price work limits.
-				'timeout' => $timeout,
-			)
-		);
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		if ( 422 === $code && isset( $body['previous_card_quantities'] ) ) {
-			// A service rolled back since the stored answer may reject this field before executing the turn.
-			$failure = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-			$errors  = $failure['detail'] ?? null;
-			$left    = floor( $timeout - ( microtime( true ) - $started ) );
-			if ( is_array( $errors ) && 1 === count( $errors ) && 'extra_forbidden' === ( $errors[0]['type'] ?? null ) &&
-				array( 'body', 'previous_card_quantities' ) === ( $errors[0]['loc'] ?? null ) && $left >= 1 ) {
-				unset( $body['previous_card_quantities'] );
-				return $this->post( $url, $body, $left );
-			}
-		}
-		if ( in_array( $code, array( 409, 503 ), true ) ) {
-			$failure  = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-			$expected = 409 === $code ? 'publication_changed' : 'publication_unavailable';
-			if ( is_array( $failure ) && isset( $failure['detail'] ) && $failure['detail'] === $expected ) {
-				return PublicationDependencies::refused( $code );
-			}
-		}
-		if ( in_array( $code, array( 429, 503 ), true ) ) {
-			$failure = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-			if ( is_array( $failure ) && ( str_starts_with( (string) ( $failure['code'] ?? '' ), 'provider_budget_' ) || str_starts_with( (string) ( $failure['code'] ?? '' ), 'genie_resource_' ) ) ) {
-				return new WP_Error( 'linker_genie_quota', __( 'Genie is temporarily unavailable. Your message is still here. You can send an inquiry to our team.', 'linker-tools' ), array( 'status' => $code ) );
-			}
-		}
-		if ( $code >= 400 ) {
-			return new WP_Error( 'linker_genie_upstream', 'Genie did not answer.', array( 'status' => 502 ) );
-		}
-		return (string) wp_remote_retrieve_body( $response );
+		return $this->transport->post( $url, $body, $timeout );
 	}
 
 	/**
-	 * Server-selected stable subject for actual service work, across conversations.
-	 *
-	 * @param array<string,mixed> $body Native validated turn, never an arbitrary URL.
-	 */
-	private function resource_subject( array $body ): string {
-		if ( class_exists( \Linker\Commerce\Protection\Identity::class ) ) {
-			$identity = \Linker\Commerce\Protection\Identity::current();
-			if ( ! is_wp_error( $identity ) ) {
-				return '' !== $identity->account ? $identity->account : $identity->browser;
-			}
-		}
-		// Off/observe must retain native behavior if a new cookie cannot be
-		// issued. Enforce already established stable identity before callback.
-		return hash( 'sha256', 'native-genie-conversation|' . (string) ( $body['conversation_id'] ?? '' ) );
-	}
-
-	/**
-	 * The headers every call to the service carries besides its type.
-	 *
-	 * @return array<string, string>
-	 */
-	private function headers(): array {
-		return array( self::TOKEN_HEADER => $this->token );
-	}
-
-	/**
-	 * POST JSON to the service; returns only the response status code.
+	 * Compatibility seam for status-only service calls.
 	 *
 	 * @param string               $url  Service URL.
 	 * @param array<string, mixed> $body Request body.
-	 * @return int The status code; 502 when the service could not be reached.
 	 */
 	private function post_status( string $url, array $body ): int {
-		if ( is_callable( $this->fetch ) ) {
-			// Test contract: the fetch double answers WP_Error, or an int
-			// status code, or a body string (which means 200).
-			$answer = ( $this->fetch )( $url, $body, $this->headers() );
-			if ( is_wp_error( $answer ) ) {
-				return 502;
-			}
-			return is_int( $answer ) ? $answer : 200;
-		}
-		$response = wp_remote_post(
-			$url,
-			array(
-				'headers' => array(
-					'Content-Type'     => 'application/json',
-					self::TOKEN_HEADER => $this->token,
-				),
-				'body'    => (string) wp_json_encode( $body ),
-				'timeout' => 60.0,
-			)
-		);
-		if ( is_wp_error( $response ) ) {
-			return 502;
-		}
-		return (int) wp_remote_retrieve_response_code( $response );
+		return $this->transport->post_status( $url, $body );
 	}
 }

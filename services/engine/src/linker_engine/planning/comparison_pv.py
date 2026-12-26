@@ -2,19 +2,17 @@
 
 from __future__ import annotations
 
-import math
 from datetime import datetime
 from typing import cast
 
 from .assets import Asset, Assets
 from .canonical import Json, Object, digest, encode
-from .energy_inputs import project_coupling, storage_only_project
+from .comparison_capacity import is_known, roof_power, shared_dc
+from .energy_inputs import storage_only_project
 from .errors import InvalidInput
-from .geometry import panel_poses, read_geometry
 from .product_sources import ProductSources
 from .profile_assets import profile_dependencies
 from .profile_selections import ProfileSelections
-from .pvgis_known_inputs import MODEL as KNOWN_MODEL
 from .pvgis_known_inputs import PROFILE_PURPOSE as KNOWN_PURPOSE
 from .pvgis_reference_kernel import PvgisRoofReferenceKernel
 from .pvgis_reference_profile import PROFILE_PURPOSE as ROOF_PURPOSE
@@ -36,36 +34,6 @@ class ComparisonPv:
         self.workspace = workspace
         self.products = products
         self.reference = reference
-
-    def declarations(self, inputs: Object) -> Object:
-        if shared_dc(inputs):
-            # Only the declared DC hardware demand belongs to these converters.
-            return inputs
-        brief = inputs.get("brief")
-        if not isinstance(brief, dict) or brief.get("system_scope") not in (
-            "new_pv_storage",
-            "pv_only",
-        ):
-            return inputs
-        setup = inputs.get("pvgis_reference_setup", inputs.get("pvgis_reference"))
-        power = known_capacity(setup) if is_known(setup) else roof_power(inputs)
-        if not power:
-            return inputs
-        plant = inputs.get("equipment_plant_setup")
-        if isinstance(plant, dict):
-            requirements = plant.get("requirements")
-            if isinstance(requirements, dict):
-                return {
-                    **inputs,
-                    "equipment_plant_setup": {
-                        **plant,
-                        "requirements": {**requirements, "pv_dc_kw": power},
-                    },
-                }
-        setup = inputs.get("equipment_setup")
-        if isinstance(setup, dict):
-            return {**inputs, "equipment_setup": {**setup, "pv_dc_kw": power}}
-        return inputs
 
     def context(
         self, actor: Actor, project_id: str, inputs: Object
@@ -146,39 +114,6 @@ class ComparisonPv:
         return asset.metadata.get("geometry_sha256") == digest(
             encode(inputs.get("geometry"))
         )
-
-
-def shared_dc(inputs: Object) -> bool:
-    return project_coupling(inputs) in ("shared_dc", "plant_shared_dc")
-
-
-def is_known(setup: Json) -> bool:
-    return isinstance(setup, dict) and setup.get("model") == KNOWN_MODEL
-
-
-def known_capacity(setup: Json) -> float:
-    arrays = setup.get("arrays") if isinstance(setup, dict) else None
-    if not isinstance(arrays, list) or not arrays:
-        return 0
-    powers = [a.get("peak_power_kwp") if isinstance(a, dict) else None for a in arrays]
-    if any(
-        type(power) not in (int, float)
-        or not math.isfinite(cast(float, power))
-        or cast(float, power) <= 0
-        for power in powers
-    ):
-        return 0
-    return math.fsum(cast(list[float], powers))
-
-
-def roof_power(inputs: Object) -> float:
-    if "geometry" not in inputs:
-        return 0
-    return math.fsum(
-        pose.stc_power_w / 1000
-        for pose in panel_poses(read_geometry(inputs["geometry"]))
-        if pose.included
-    )
 
 
 def comparison_horizon(inputs: Object, metadata: Object) -> Object:

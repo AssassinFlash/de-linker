@@ -1,3 +1,4 @@
+import { InquiryName } from "./InquiryFields";
 import { LandingDialog } from "./LandingDialog";
 import { InquiryVerification } from "./InquiryVerification";
 import { AnimatePresence, motion } from "framer-motion";
@@ -280,27 +281,13 @@ export function DossierModal({
 													required
 												/>
 											</div>
-											<div>
-												<label
-													htmlFor="dossier-name"
-													className="mb-2 block text-sm font-semibold leading-snug"
-												>
-													{isDe
-														? "Name / Unternehmen (optional)"
-														: "Name / company (optional)"}
-												</label>
-												<input
-													id="dossier-name"
-													disabled={form.pending}
-													type="text"
-													value={form.name}
-													onChange={(e) =>
-														setForm((p) => ({ ...p, name: e.target.value }))
-													}
-													placeholder={t.form.namePh}
-													className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm focus:border-[#0b1d16] focus:outline-none"
-												/>
-											</div>
+											<InquiryName
+												id="dossier-name"
+												form={form}
+												setForm={setForm}
+												t={t}
+												className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm focus:border-[#0b1d16] focus:outline-none"
+											/>
 										</div>
 
 										<div className="mt-5">

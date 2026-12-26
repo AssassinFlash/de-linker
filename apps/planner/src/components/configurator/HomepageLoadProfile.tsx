@@ -1,11 +1,13 @@
 import { FileDropzone } from "../FileDropzone.tsx";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { csvColumns } from "../../domain/csvColumns.ts";
 import type {
 	HomepageProfileFile,
 	HomepageProfileUpload,
 } from "../../data/homepageProfile.ts";
 import { __ } from "../../i18n.ts";
 import {
+	clearColumnSelection,
 	emptyMapping,
 	mappedProfile,
 	ProfileMapping,
@@ -88,6 +90,27 @@ export function homepageProfileFile(
 	return { file: form.file, mapping, source: form.source, rights: form.rights };
 }
 
+function useProfileColumns(file: File | null, delimiter: string) {
+	const [result, setResult] = useState<{
+		file: File;
+		delimiter: string;
+		names: string[] | null;
+	} | null>(null);
+	useEffect(() => {
+		if (!file || !delimiter) return;
+		let current = true;
+		void csvColumns(file, delimiter).then((names) => {
+			if (current) setResult({ file, delimiter, names });
+		});
+		return () => {
+			current = false;
+		};
+	}, [file, delimiter]);
+	return result && result.file === file && result.delimiter === delimiter
+		? result.names
+		: [];
+}
+
 export function HomepageLoadProfile({
 	form,
 	locale,
@@ -101,12 +124,13 @@ export function HomepageLoadProfile({
 	change: (patch: Partial<HomepageProfileForm>) => void;
 	discard?: () => void;
 }) {
+	const columns = useProfileColumns(form.file, form.delimiter);
 	const checkMapping = useCallback(
 		(mappingValid: boolean) => change({ mappingValid }),
 		[change],
 	);
 	return (
-		<fieldset className="sc-card" disabled={disabled}>
+		<fieldset className="sc-card sc-load-import" disabled={disabled}>
 			<FileDropzone
 				label={__("Measured site load (CSV, optional)", "linker-tools")}
 				action={__("Choose CSV file", "linker-tools")}
@@ -139,11 +163,16 @@ export function HomepageLoadProfile({
 			)}
 			{form.file && (
 				<>
-					<p>
-						{__(
-							"Use a file that records total electricity use before on-site solar or battery effects. Enter the column headings exactly as they appear in the file.",
-							"linker-tools",
-						)}
+					<p className="sc-muted">
+						{columns !== null
+							? __(
+									"Import total site consumption, rather than net grid import. Use ISO timestamps with UTC offsets for repeated daylight-saving hours. The original data and gaps are preserved.",
+									"linker-tools",
+								)
+							: __(
+									"Use a file that records total electricity use before on-site solar or battery effects. Enter the column headings exactly as they appear in the file.",
+									"linker-tools",
+								)}
 					</p>
 					<div className="sc-fields">
 						<label className="sc-field">
@@ -153,7 +182,10 @@ export function HomepageLoadProfile({
 								required
 								value={form.delimiter}
 								onChange={(event) =>
-									change({ delimiter: event.currentTarget.value })
+									change({
+										delimiter: event.currentTarget.value,
+										mapping: clearColumnSelection(form.mapping),
+									})
 								}
 							>
 								<option value="">
@@ -192,7 +224,7 @@ export function HomepageLoadProfile({
 						</label>
 					</div>
 					<ProfileMapping
-						columns={null}
+						columns={columns}
 						fields={form.mapping}
 						locale={locale}
 						grossLoadOnly

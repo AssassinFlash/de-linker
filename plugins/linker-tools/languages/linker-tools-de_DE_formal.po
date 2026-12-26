@@ -742,7 +742,7 @@ msgstr "Nicht bewertet"
 msgid "Not needed"
 msgstr "Nicht benötigt"
 
-#: includes/Genie/DraftActions.php:116
+#: includes/Genie/DraftActions.php:116 build/genie.js:1
 msgid "Not saved. Try again."
 msgstr "Nicht gespeichert. Bitte erneut versuchen."
 
@@ -1057,7 +1057,7 @@ msgstr "Ergebnis"
 msgid "Roof"
 msgstr "Dach"
 
-#: build/planner/assets/planner.js
+#: build/planner/assets/planner.js build/genie.js:1
 msgid "Saving…"
 msgstr "Wird gespeichert …"
 
@@ -16383,6 +16383,8 @@ msgid "GoodWe, SAJ and Pylontech. Review peak demand, metering and transfer swit
 msgstr "GoodWe, SAJ und Pylontech. Prüfen Sie Lastspitzen, Zähler und Umschalteinrichtungen."
 
 #: includes/Planner/Application.php:482
+#: ../../apps/planner/src/components/Workspace.tsx
+#: build/planner/assets/planner.js
 msgid "Utility-scale storage"
 msgstr "Großspeicher"
 
@@ -16427,20 +16429,24 @@ msgid "Open the other language in a new tab"
 msgstr "Andere Sprachversion in einem neuen Tab öffnen"
 
 #: build/genie.js:1
+msgid "Save list"
+msgstr "Liste speichern"
+
+#: build/genie.js:1
+msgid "Open saved list"
+msgstr "Gespeicherte Liste öffnen"
+
+#: build/genie.js:1
+msgid "Sign in to keep this list"
+msgstr "Anmelden und Liste behalten"
+
+#: build/genie.js:1
 msgid "Add all matches to solution draft"
 msgstr "Alle Treffer zum Lösungsentwurf hinzufügen"
 
 #: build/genie.js:1
 msgid "Check your solution draft before trying again."
 msgstr "Prüfen Sie Ihren Lösungsentwurf, bevor Sie es erneut versuchen."
-
-#: build/genie.js:1
-msgid "In stock"
-msgstr "Auf Lager"
-
-#: build/genie.js:1
-msgid "Temporarily out of stock"
-msgstr "Vorübergehend nicht auf Lager"
 
 #: build/genie.js:1
 msgid "One model checked"
@@ -16502,6 +16508,16 @@ msgstr "Die Spracheingabe ist nicht verfügbar. Bitte tippen Sie Ihre Frage ein.
 msgid "Choose up to 3 photos, PDFs or CSV/XLSX files, 14 MB in total."
 msgstr "Wählen Sie bis zu 3 Fotos, PDFs oder CSV-/XLSX-Dateien mit insgesamt höchstens 14 MB aus."
 
+#. translators: %s: name of the file selected for this question.
+#: build/genie.js:1
+#, javascript-format
+msgid "Remove attachment %s"
+msgstr "Anhang %s entfernen"
+
+#: build/genie.js:1
+msgid "Preparing attachment…"
+msgstr "Anhang wird vorbereitet…"
+
 #: build/genie.js:1
 msgid "Attach / CSV"
 msgstr "Anhang / CSV"
@@ -16537,3 +16553,35 @@ msgstr "Vollbild"
 #: build/genie.js:1
 msgid "Open inquiry form"
 msgstr "Anfrageformular öffnen"
+
+#: build/planner/assets/planner.js:1
+msgid "Review source permissions"
+msgstr "Quellenrechte prüfen"
+
+#: build/planner/assets/planner.js:1
+msgid "This permission comes from the imported file. Check the import settings in the roof layout."
+msgstr "Diese Angabe stammt aus der importierten Datei. Prüfen Sie die Importeinstellungen in der Dachplanung."
+
+#: build/planner/assets/planner.js:1
+msgid "Measurement details"
+msgstr "Messdetails"
+
+#: build/planner/assets/planner.js:1
+msgid "Saving a roof layout and including it in a report need separate permissions. Choose Permitted only for sources you may export."
+msgstr "Für das Speichern der Dachplanung und den Export in den Bericht gelten getrennte Rechte. Wählen Sie „Erlaubt“ nur für Quellen, die Sie exportieren dürfen."
+
+#: build/planner/assets/planner.js:1
+msgid "After saving, choose your configuration again to update the report for this layout."
+msgstr "Wählen Sie nach dem Speichern Ihre Konfiguration erneut aus, um den Bericht für diese Belegung zu aktualisieren."
+
+#: build/planner/assets/planner.js:1
+msgid "Save and compare again"
+msgstr "Speichern und erneut vergleichen"
+
+#: build/planner/assets/planner.js:1
+msgid "Back to roof layout"
+msgstr "Zurück zur Dachplanung"
+
+#: build/planner/assets/planner.js:1
+msgid "Open an inquiry without this roof layout"
+msgstr "Anfrage ohne diese Dachplanung öffnen"

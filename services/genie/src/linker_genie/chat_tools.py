@@ -10,11 +10,12 @@ from linker_genie import jev, knowledge, parts, solution, timing
 from linker_genie.abilities import Abilities
 from linker_genie.chat_cards import ORIGIN as ORIGIN
 from linker_genie.chat_cards import comparison_table, prefill_summary, product_specs
-from linker_genie.chat_cards import display_value as display_value
 from linker_genie.chat_cards import public_url as public_url
 from linker_genie.chat_conditions import MatrixQuestion
 from linker_genie.chat_documents import FileRequest, title
-from linker_genie.chat_report import report_summary as report_summary
+from linker_genie.chat_report import report_card
+from linker_genie.chat_status import status_reply
+from linker_genie.parts_uploads import photo_source
 from linker_genie.prefill import stated_size_hint
 from linker_genie.publication import PublicationClient, PublicationUnavailable, Snapshot
 from linker_genie.routing.contract import Route
@@ -107,33 +108,8 @@ class Desk:
         self.intent = reader.read(self.question, state, recent)
 
     def inquiry_status(self) -> str:
-        if not self.user_context:
-            return self.wording(
-                "Please sign in to check your inquiries.",
-                "Melden Sie sich bitte an, um Ihre Anfragen einzusehen.",
-            )
-        current = self.read("inquiry-status")
-        if current.get("error"):
-            return self.wording(
-                "Please sign in again to check your inquiries.",
-                "Bitte melden Sie sich erneut an, um Ihre Anfragen einzusehen.",
-            )
-        labels = {
-            "inquiry-received": self.wording("Inquiry received", "Anfrage eingegangen"),
-            "quotation-issued": self.wording(
-                "Quotation in preparation", "Angebot in Vorbereitung"
-            ),
-            "completed": self.wording("Completed", "Abgeschlossen"),
-            "cancelled": self.wording("Cancelled", "Storniert"),
-        }
-        statuses = [
-            f"#{row['number']} · {labels.get(row.get('status', ''), row['status_label'])}"
-            for row in current.get("inquiries", [])
-        ]
-        return "\n\n".join(statuses) or self.wording(
-            "No inquiries were found in your account.",
-            "In Ihrem Konto liegen noch keine Anfragen vor.",
-        )
+        current = self.read("inquiry-status") if self.user_context else None
+        return status_reply(self.lang, current, self.question)
 
     def backup_followup(self) -> Literal["backup", "why"] | None:
         """Interpret a short question only in the last server-committed exchange."""
@@ -512,6 +488,10 @@ class Desk:
 
     def build_configurator_prefill(self) -> Json:
         """Read the customer's current saved project or pass only their stated sizes to the configurator."""
+        if self.page.planning_project_id and not self.page.solution_id:
+            return report_card(
+                self.planning_context, self.page, self.lang, self.question
+            )
         messages = self.customer_messages()
         fields = stated_size_hint([m.content for m in messages])
         size = self.read("size-hint", **fields)
@@ -524,10 +504,6 @@ class Desk:
                 )
             else:
                 summary = untag(solution.view(saved, self.lang).get("text", ""))
-        elif self.page.planning_project_id:
-            summary = report_summary(
-                self.planning_context, self.page, self.lang, self.question
-            )
         else:
             summary = prefill_summary(fields, self.lang)
         return {"url": public_url(size.get("configurator_url")), "summary": summary}
@@ -547,41 +523,41 @@ class Desk:
         messages = self.customer_messages()
         source = parts.find(messages, self.fresh, self.prior, vocabulary)
         if source is None:
-            lines = [
-                parts.Parsed(r.model, 1) for r in self.fresh if r.model and not r.failed
-            ]
-            if not lines:
-                lines = [
-                    parts.Parsed(line.strip(), 1)
-                    for r in self.fresh
-                    if not r.failed
-                    for line in r.text.splitlines()
-                    if vocabulary.match(line)
-                ][: parts.MAX_ROWS]
-            source = parts.Source("photo", tuple(lines), len(messages) - 1)
+            source = photo_source(self.fresh, vocabulary, len(messages) - 1)
         matched = parts.build(source, messages, vocabulary)
-        self.permission.require_products(
-            [r.product_id for r in matched.rows if r.product_id is not None]
-        )
+        ids = {r.product_id for r in matched.rows if r.product_id is not None}
+        self.permission.require_products(list(ids))
+        excluded = ids.difference(self.permission.catalogue_for(self.lang))
         items = []
-        unmatched = [r.text for r in matched.rows if r.status != "matched"]
-        if add := matched.preview:
-            for entry in add.items:
-                row = self.read("get-product", product_id=entry.product_id)
-                if (
-                    row.get("product_id") == entry.product_id
-                    and row.get("title")
-                    and public_url(row.get("url"))
-                ):
-                    items.append(
-                        {
-                            **self.product(row, entry.quantity),
-                            "quantity": entry.quantity,
-                        }
-                    )
-        if add and len(items) != len(add.items):
-            raise PublicationUnavailable("partial_parts_result")
-        if unmatched or matched.truncated:
+        if preview := matched.preview:
+            for entry in preview.items:
+                pid = entry.product_id
+                if pid in excluded:
+                    continue
+                row = self.read("get-product", product_id=pid)
+                if row.get("product_id") != pid:
+                    raise PublicationUnavailable("unexpected_parts_product")
+                if row.get("title") == row.get("url") == "":
+                    # Woo returns an empty record for a page it cannot publish.
+                    excluded.add(pid)
+                    continue
+                if not row.get("title") or not public_url(row.get("url")):
+                    raise PublicationUnavailable("invalid_parts_product")
+                items.append(
+                    {**self.product(row, entry.quantity), "quantity": entry.quantity}
+                )
+        matched = matched.without_products(excluded, vocabulary)
+        unmatched = [
+            r.text for r in matched.rows if r.status not in ("matched", "skipped")
+        ]
+        needs_count = [r.text for r in matched.rows if r.needs_quantity]
+        if matched.unreadable:
+            unmatched.extend(
+                r.name for r in self.fresh if r.kind == "list" and r.failed
+            )
+
+        incomplete = matched.truncated or matched.unreadable
+        if unmatched or incomplete:
             for product in items:
                 product.pop("draft_action_payload", None)
         count = len(items)
@@ -596,13 +572,25 @@ class Desk:
                 "Ich konnte die Liste nicht eindeutig zuordnen. Bitte prüfen Sie die Modellnummern.",
             )
         )
-        if matched.phases is not None or matched.truncated or unmatched:
+        if matched.phases is not None or incomplete or unmatched:
             summary = parts.summary(matched, self.lang, offer=not unmatched)
+        if excluded:
+            review = self.wording(
+                "I can’t verify every item in this language. Check the marked rows and send the full list again, or ask an engineer.",
+                "Ich kann nicht alle Positionen in dieser Sprache bestätigen. Bitte prüfen Sie die markierten Zeilen und senden Sie die vollständige Liste erneut oder fragen Sie unser Technikteam.",
+            )
+            summary = (
+                f"{summary} {review}"
+                if incomplete or needs_count or matched.phases is not None
+                else review
+            )
         return {
+            **({"follow_ups": [ENGINEER[self.lang]]} if excluded else {}),
             "summary": summary,
             "items": items,
             "unmatched": unmatched,
-            "truncated": matched.truncated,
+            "truncated": incomplete,
+            **({"quantity_required": needs_count} if needs_count else {}),
         }
 
     def open_b2b_handoff_or_draft_inquiry(

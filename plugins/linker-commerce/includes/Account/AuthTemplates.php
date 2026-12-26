@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Account;
 
 use Linker\Commerce\Inquiry\AccountLink;
+use Linker\Commerce\Inquiry\AccountResume;
 
 /**
  * Woo owns these forms — every field, nonce, hook and validation stays exactly
@@ -85,7 +86,10 @@ final class AuthTemplates {
 	public function register(): void {
 		add_filter( 'woocommerce_get_query_vars', array( $this, 'query_vars' ) );
 		add_filter( 'wc_get_template', array( $this, 'template' ), 30, 2 );
-		add_filter( 'woocommerce_login_redirect', array( $this, 'product_login_destination' ) );
+		add_action( 'lostpassword_post', array( PasswordReturn::class, 'remember' ), PHP_INT_MAX, 2 );
+		add_action( 'woocommerce_customer_reset_password', array( PasswordReturn::class, 'confirmed' ) );
+		add_filter( 'woocommerce_login_redirect', array( $this, 'login_destination' ), 10, 2 );
+		add_filter( 'woocommerce_registration_redirect', array( $this, 'login_destination' ) );
 		add_filter( 'seopress_titles_title', array( $this, 'document_title' ), 45 );
 		add_filter( 'pre_get_document_title', array( $this, 'document_title' ), 45 );
 		add_action( 'template_redirect', array( $this, 'signed_out_notice' ) );
@@ -93,21 +97,26 @@ final class AuthTemplates {
 	}
 
 	/**
-	 * Resume the published product whose price the customer signed in to see.
+	 * Resume the selected public destination after sign-in or registration.
 	 *
-	 * @param string $redirect Woo's native destination for other login forms.
+	 * @param string        $redirect Woo's native destination for other login forms.
+	 * @param \WP_User|null $user     Authenticated customer, absent on registration.
 	 */
-	public function product_login_destination( string $redirect ): string {
-		$target = ProductReturn::requested();
+	public function login_destination( string $redirect, ?\WP_User $user = null ): string {
+		$recovery = $user ? PasswordReturn::take( $user ) : null;
+		$target   = $recovery['target'] ?? AccountReturn::requested();
 		if ( '' === $target ) {
 			return $redirect;
 		}
-		$product = ProductReturn::validated( $target );
-		return '' !== $product ? $product : wc_get_page_permalink( 'myaccount' );
+		$destination = AccountReturn::validated( $target );
+		if ( '' === $destination ) {
+			return wc_get_page_permalink( 'myaccount' );
+		}
+		return $user && ! empty( $recovery['ticket'] ) ? AccountResume::restore( $destination, $user->ID, $recovery['ticket'] ) : $destination;
 	}
 
 	/**
-	 * Carry the receipt or selected product when moving between account forms.
+	 * Carry the receipt or public destination when moving between account forms.
 	 *
 	 * @param string $url Local account destination.
 	 */
@@ -116,7 +125,7 @@ final class AuthTemplates {
 		if ( '' === $url || $linked !== $url ) {
 			return $linked;
 		}
-		$query = ProductReturn::query();
+		$query = AccountReturn::query();
 		return $query ? add_query_arg( $query, $url ) : $url;
 	}
 
@@ -247,7 +256,7 @@ final class AuthTemplates {
 			$signin = wp_logout_url( AccountLink::continue_at( $account ) );
 			wc_add_notice(
 				esc_html__( 'This document is available to the account it belongs to. Please log in with that account.', 'linker-commerce' )
-				. ' <a rel="nofollow" href="' . esc_url( $signin ) . '">' . esc_html__( 'Sign in with another account', 'linker-commerce' ) . '</a>',
+				. ' <a class="linker-account-btn is-ghost" rel="nofollow" href="' . esc_url( $signin ) . '">' . esc_html__( 'Sign in with another account', 'linker-commerce' ) . '</a>',
 				'error'
 			);
 		}

@@ -1,11 +1,11 @@
 """Read the saved bill of materials through the signed public chat stream."""
 
+from collections.abc import Iterator
 from typing import Any
 
-import httpx
 import pytest
 from fastapi.testclient import TestClient
-from test_chat import ORIGIN, URL, WP, ask, events, headers
+from test_chat import URL, WP, ask, events, headers
 from test_chat import wp as wp
 from test_planning import source
 from test_publication import authority
@@ -74,22 +74,9 @@ def saved_requirements(lang: str) -> Json:
 
 
 @pytest.fixture
-def project(wp: WP, monkeypatch: pytest.MonkeyPatch) -> WP:
-    original = WP.__call__
-
-    def respond(server: WP, request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/size-hint/run"):
-            return httpx.Response(
-                200,
-                json={
-                    "configurator_url": ORIGIN + "/solution-configurator/",
-                    "summary": "A sizing hint cannot answer a saved report question.",
-                },
-            )
-        return original(server, request)
-
-    monkeypatch.setattr(WP, "__call__", respond)
-    return wp
+def project(wp: WP) -> Iterator[WP]:
+    yield wp
+    assert not any(path.endswith("/size-hint/run") for path in wp.calls)
 
 
 def stream(project: WP, raw: Json, question: str, locale: str) -> list[Json]:

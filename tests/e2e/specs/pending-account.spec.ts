@@ -377,6 +377,43 @@ for (const language of ['en', 'de'] as const) {
 					page.locator('.linker-account-main')
 				).toBeVisible();
 				await shot(page, `${prefix}-restricted-account`);
+				// The company editor and the inquiry warning point to the same
+				// account. Saving evidence must not grant approval or replace an order.
+				const edit = page.locator(
+					'.linker-account-status .linker-gate-btn.is-primary'
+				);
+				await edit.click();
+				const editor = page.url();
+				expect(editor).toBe(
+					base +
+						account +
+						(language === 'de'
+							? 'unternehmen/rechnungsadresse/'
+							: 'company/billing/')
+				);
+				await expect(edit).toHaveCount(0);
+				const website = page.locator('#linker_company_website');
+				await expect(website).toHaveValue('https://222browser.example');
+				await page.fill('#billing_address_1', 'Triftstraße 5');
+				await page.fill('#billing_postcode', '80538');
+				await page.fill('#billing_city', 'München');
+				await website.fill('updated.example');
+				await page.locator('button[name=save_address]').click();
+				await expect(
+					page.locator('.woocommerce-message').first()
+				).toBeVisible();
+				await page.goto(editor);
+				await expect(website).toHaveValue('https://updated.example');
+				expect(read().status).toBe('restricted');
+				await page.goto(base + request);
+				const fix = page
+					.locator('.linker-inquiry-restriction a[href]')
+					.filter({
+						hasText:
+							/Edit company details|Unternehmensdaten bearbeiten/,
+					});
+				await expect(fix).toHaveAttribute('href', editor);
+				await expect(fix).toHaveAttribute('target', '_blank');
 				await page.goto(base + product);
 				await expect(priceBlock).toContainText(
 					language === 'de'

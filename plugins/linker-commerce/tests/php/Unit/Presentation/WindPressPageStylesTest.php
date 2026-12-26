@@ -51,6 +51,38 @@ final class WindPressPageStylesTest extends TestCase {
 		}
 	}
 
+
+	/** The consent sheet is published and loaded on every frontend page. */
+	public function test_enqueue_global_uses_the_published_consent_sheet(): void {
+		$dir  = sys_get_temp_dir() . '/linker-consent-style-' . uniqid();
+		$file = $dir . '/windpress/cache/linker/consent.css';
+		mkdir( dirname( $file ), 0777, true );
+		file_put_contents( $file, '.cky-consent-container { bottom: 0; }' );
+		$hash = substr( (string) md5_file( $file ), 0, 12 );
+		WP_Mock::userFunction( 'wp_get_upload_dir' )->once()->andReturn(
+			array(
+				'basedir' => $dir,
+				'baseurl' => 'https://linker.test/uploads',
+			)
+		);
+		WP_Mock::userFunction( 'wp_enqueue_style' )->once()->with(
+			'linker-volume-consent',
+			'https://linker.test/uploads/windpress/cache/linker/consent.css',
+			array(),
+			$hash
+		);
+		try {
+			WindPressPageStyles::enqueue_global();
+			self::assertFileExists( $file );
+		} finally {
+			unlink( $file );
+			rmdir( dirname( $file ) );
+			rmdir( dirname( dirname( $file ) ) );
+			rmdir( dirname( dirname( dirname( $file ) ) ) );
+			rmdir( $dir );
+		}
+	}
+
 	/** Compilations with equivalent rules and edits to the rules themselves.
 	 *
 	 * @return array<string,array{string,string}>
@@ -163,12 +195,15 @@ final class WindPressPageStylesTest extends TestCase {
 				$this->assertSame( substr( (string) $hash, 0, 12 ), $version );
 			}
 		);
-		if ( in_array( 'living-proof.css', $after, true ) ) {
-			$asset = 'assets/living-proof.js';
+		foreach ( array( 'living-proof', 'home-configurator' ) as $module ) {
+			if ( ! in_array( $module . '.css', $after, true ) ) {
+				continue;
+			}
+			$asset = 'assets/' . $module . '.js';
 			$url   = 'https://linker.test/' . $asset;
 			WP_Mock::userFunction( 'plugins_url' )->with( $asset, dirname( __DIR__, 4 ) . '/linker-commerce.php' )->andReturn( $url );
 			WP_Mock::userFunction( 'wp_enqueue_script' )->once()->with(
-				'linker-living-proof',
+				'linker-' . $module,
 				$url,
 				array(),
 				substr( (string) md5_file( dirname( __DIR__, 4 ) . '/' . $asset ), 0, 12 ),
@@ -207,7 +242,8 @@ final class WindPressPageStylesTest extends TestCase {
 	 */
 	public static function pages(): array {
 		return array(
-			'home showcase'            => array( 'is_front_page', '', '<section id="configurator-showcase"><a href="/solution-configurator/" data-linker-planner-entry>Plan</a></section>', array(), array( 'marketing-rhythm.css', 'home-bundle.css', 'capability-cards.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
+			'current homepage'         => array( 'is_front_page', '', '<section id="home-a"><div data-lk-launchbar></div></section>', array(), array( 'marketing-rhythm.css', 'home-bundle.css', 'capability-cards.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
+			'home showcase'            => array( 'is_front_page', '', '<section id="configurator-showcase"><a href="/solution-configurator/" data-linker-planner-entry>Plan</a></section>', array(), array( 'marketing-rhythm.css', 'home-bundle.css', 'home-configurator.css', 'capability-cards.css', 'app-details.css', 'reference-photo-scenes.css' ) ),
 			'custom showcase'          => array( '', '<section id="configurator-showcase">', '', array(), array( 'home-configurator.css' ) ),
 
 			'product category'         => array( 'is_product_taxonomy', '', '', array( 'model-links.css', 'products-mounts.css', 'products.css', 'storefront.css' ), array() ),

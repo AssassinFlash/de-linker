@@ -248,6 +248,7 @@ for (const locale of ['en', 'de'] as const) {
 						})
 					).toHaveAttribute('href', receiptUrl!);
 
+					const inquiryUrl = page.url();
 					await page.goto(url + account);
 					await page
 						.locator(
@@ -256,12 +257,14 @@ for (const locale of ['en', 'de'] as const) {
 						.first()
 						.click();
 					await expect(page).toHaveURL(url + documents);
-					const accountReport = page
+					const reportRow = page
 						.locator(
 							'.linker-account-file-list .linker-account-doc'
 						)
-						.filter({ hasText: title })
-						.getByRole('link');
+						.filter({ hasText: title });
+					const accountReport = reportRow.locator(
+						'.linker-account-row-end a'
+					);
 					await expect(accountReport).toHaveAttribute(
 						'href',
 						receiptUrl!
@@ -271,6 +274,13 @@ for (const locale of ['en', 'de'] as const) {
 							original.bytes
 						)
 					).toBe(true);
+					await reportRow
+						.locator('a[data-action="document-inquiry"]')
+						.click();
+					await expect(page).toHaveURL(inquiryUrl);
+					await expect(
+						page.getByText(reviewedRevision, { exact: true })
+					).toBeVisible();
 				} finally {
 					await context.close();
 				}

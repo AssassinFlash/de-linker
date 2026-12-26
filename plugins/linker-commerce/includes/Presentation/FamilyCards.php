@@ -79,7 +79,7 @@ final class FamilyCards {
 			'data-compare-identities="' . esc_attr( (string) wp_json_encode( ComparePage::identities( null === $family ? array( $product_id ) : (array) $family['ids'] ) ) ) . '"',
 		);
 		if ( $multi ) {
-			$data[] = 'data-linker-family-url="' . esc_url( rest_url( 'linker/v1/family-cards' ) . '?family=' . (int) $family['lead'] . '&lang=' . ( ProductLanguage::is_de() ? 'de' : 'en' ) ) . '"';
+			$data[] = 'data-linker-family-url="' . esc_url( rest_url( 'linker/v1/family-cards' ) . '?family=' . CanonicalProductFamilies::lead_id_for( $product_id ) . '&lang=' . ( ProductLanguage::is_de() ? 'de' : 'en' ) ) . '"';
 		}
 		$url   = (string) get_permalink( $product_id );
 		$pills = $multi ? $this->pill_rows( (array) $family['ids'] ) : array();
@@ -142,7 +142,7 @@ final class FamilyCards {
 		$html   .= '</div><a class="sf-card-view tv-woo-card-action tv-woo-card-action--secondary" data-card-view href="' . esc_url( $url ) . '">' . esc_html__( 'View product', 'linker-commerce' ) . '</a>';
 		$html   .= '<a class="sf-card-atc tv-woo-card-action tv-woo-card-action--secondary" rel="nofollow" data-card-atc' . ( '' === $card['cta_url'] ? ' hidden' : ' href="' . esc_url( $card['cta_url'] ) . '"' ) . '>+ ' . esc_html__( 'Add to solution draft', 'linker-commerce' ) . '</a>';
 		if ( $gated ) {
-			$html .= AccountLinks::create();
+			$html .= AccountLinks::registration( array( 'redirect_to' => rawurlencode( $url ) ) );
 		}
 		$html .= '</div></article>';
 		return $html;
@@ -343,8 +343,7 @@ final class FamilyCards {
 	}
 
 	/**
-	 * The family card's article payload: the same keys the live page's
-	 * `data-linker-products` JSON carries, one row per member.
+	 * Public model picker response, one row per member.
 	 *
 	 * @param array<int> $ids The family's article ids.
 	 * @return array<int, array<string, mixed>>
@@ -407,6 +406,7 @@ final class FamilyCards {
 			$rows[] = array(
 				'id'    => (int) $id,
 				'model' => (string) $card['model'],
+				'url'   => (string) get_permalink( (int) $id ),
 			);
 		}
 		return self::with_model_labels( $rows );
@@ -482,7 +482,7 @@ final class FamilyCards {
 	}
 
 	/**
-	 * Model links for in-card selection, with native links for navigation without JavaScript.
+	 * In-card model selection with a detail URL for unavailable family data.
 	 *
 	 * @param array<int,array<string,mixed>> $payload    Models and their ratings.
 	 * @param int                            $current_id Selected model.
@@ -505,7 +505,7 @@ final class FamilyCards {
 	private static function model_pills( array $rows, int $current_id ): string {
 		$html = '';
 		foreach ( $rows as $row ) {
-			$html .= '<button type="button" class="sf-card-pill" title="' . esc_attr( $row['model'] ) . '" data-linker-select-product="' . (int) $row['id'] . '"' . ( $row['id'] === $current_id ? ' aria-current="true"' : '' ) . '>' . esc_html( $row['shortLabel'] );
+			$html .= '<button type="button" class="sf-card-pill" title="' . esc_attr( $row['model'] ) . '" data-linker-select-product="' . (int) $row['id'] . '"' . ( $row['id'] === $current_id ? ' aria-current="true"' : '' ) . ' data-linker-model-url="' . esc_url( $row['url'] ) . '">' . esc_html( $row['shortLabel'] );
 			if ( '' !== $row['gridBadge'] ) {
 				$html .= ' <small>' . esc_html( $row['gridBadge'] ) . '</small>';
 			}

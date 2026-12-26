@@ -25,6 +25,9 @@ final class ResourcePolicyTest extends TestCase {
 		$this->assertSame( '', ResourcePolicy::action( '/linker-ai/v1/genie/turn/start', 'POST' ) );
 		$this->assertSame( '', ResourcePolicy::action( '/linker-ai/v1/genie/turn/92c56977-e0a1-45ac-90d9-9471f81f1978', 'GET' ) );
 		$this->assertSame( 'solution_save', ResourcePolicy::action( '/linker-ai/v1/genie/solution', 'POST' ) );
+		$this->assertSame( 'solution_save', ResourcePolicy::action( '/linker/v1/genie/solution', 'POST' ) );
+		$this->assertSame( '', ResourcePolicy::action( '/linker/v1/genie/solution', 'GET' ) );
+		$this->assertSame( '', ResourcePolicy::action( '/linker/v1/genie/draft', 'POST' ) );
 		$this->assertSame( '', ResourcePolicy::action( '/linker-ai/v1/genie/conversations', 'GET' ) );
 		$this->assertSame( '', ResourcePolicy::action( '/linker-ai/v1/genie/conversations', 'POST', true ) );
 		$this->assertSame( 'conversation_create', ResourcePolicy::action( '/linker-ai/v1/genie/conversations', 'POST' ) );

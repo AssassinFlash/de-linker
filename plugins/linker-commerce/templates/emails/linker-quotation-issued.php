@@ -15,6 +15,8 @@
  * @var WC_Email $email              The email.
  */
 
+use Linker\Commerce\Presentation\AccountLinks;
+
 defined( 'ABSPATH' ) || exit;
 
 /** This action is documented in woocommerce/templates/emails/customer-on-hold-order.php */
@@ -28,17 +30,22 @@ printf( esc_html__( 'Hello %s,', 'linker-commerce' ), esc_html( $order->get_form
 </p>
 <p>
 <?php
-printf(
-	/* translators: 1: Quotation number, 2: inquiry number, 3: last day of validity. The sentence follows the salutation "Hello %s,". */
-	esc_html__( 'Your Quotation %1$s for inquiry %2$s is ready and valid until %3$s.', 'linker-commerce' ),
-	'<strong>' . esc_html( $quotation_number ) . '</strong>',
-	esc_html( '#' . $order->get_order_number() ),
-	esc_html( $valid_until )
-);
+if ( '' !== $valid_until ) {
+	printf(
+		/* translators: 1: Quotation number, 2: inquiry number, 3: last day of validity. The sentence follows the salutation "Hello %s,". */
+		esc_html__( 'Your Quotation %1$s for inquiry %2$s is ready and valid until %3$s.', 'linker-commerce' ),
+		'<strong>' . esc_html( $quotation_number ) . '</strong>',
+		esc_html( '#' . $order->get_order_number() ),
+		esc_html( $valid_until )
+	);
+} else {
+	/* translators: 1: quotation number, 2: inquiry number. */
+	printf( esc_html__( 'Your quotation %1$s for inquiry %2$s is ready. Check the PDF for the validity period.', 'linker-commerce' ), esc_html( $quotation_number ), esc_html( '#' . $order->get_order_number() ) );
+}
 ?>
 </p>
-<p><a class="button" href="<?php echo esc_url( $quotation_url ); ?>"><?php esc_html_e( 'Open quotation', 'linker-commerce' ); ?></a></p>
 <?php
+AccountLinks::email_button( $quotation_url, __( 'Open quotation', 'linker-commerce' ) );
 if ( $additional_content ) {
 	echo wp_kses_post( wpautop( wptexturize( $additional_content ) ) );
 }

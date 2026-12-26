@@ -1,5 +1,7 @@
 import type { Json, JsonObject } from "../data/protocol.ts";
 import { emptyBrief } from "./brief.ts";
+import { chooseCountryRules } from "./countryRules.ts";
+import { readHomeSelection, type HomeSelection } from "./homeSelection.ts";
 import { equipmentDraft } from "./equipment.ts";
 
 export const ENTRY_QUERY_KEYS = [
@@ -14,9 +16,11 @@ export const ENTRY_QUERY_KEYS = [
 	"step",
 	"product_id",
 	"saved_solution",
+	"home_selection",
 ] as const;
 export type ProductEntryField = "inverter" | "battery" | "accessory";
 export interface EntryHints {
+	home?: HomeSelection;
 	commercialGoal?: "peak_shaving" | "self_consumption" | "ev_buffer" | "backup";
 	commercial?: boolean;
 	projectScope?: "storage_addition" | "new_pv_storage";
@@ -33,7 +37,10 @@ export interface EntryHints {
 }
 
 /** Public link values are proposals for a new project, never saved results. */
-export function readEntryHints(params: URLSearchParams): EntryHints | null {
+export function readEntryHints(
+	params: URLSearchParams,
+	utilityLabel?: string,
+): EntryHints | null {
 	if (
 		params.has("project") ||
 		params.has("saved_solution") ||
@@ -61,6 +68,15 @@ export function readEntryHints(params: URLSearchParams): EntryHints | null {
 		}
 		return value;
 	};
+	const selection = one("home_selection");
+	const home =
+		selection !== null &&
+		one("compare") === "preliminary" &&
+		!params.has("brief") &&
+		!ENTRY_QUERY_KEYS.some((key) => key !== "home_selection" && params.has(key))
+			? readHomeSelection(selection, utilityLabel)
+			: null;
+	if (selection !== null && !home) invalid = true;
 	const application = one("application");
 	const goal = one("goal");
 	const commercial = application === "commercial";
@@ -119,6 +135,7 @@ export function readEntryHints(params: URLSearchParams): EntryHints | null {
 	)
 		invalid = true;
 	return {
+		...(home && { home }),
 		...(commercial && { commercial }),
 		...(commercialGoal && { commercialGoal }),
 		...(scope === "storage_addition" || scope === "new_pv_storage"
@@ -176,6 +193,20 @@ export function entryInputs(
 	product: { id: number; field: ProductEntryField } | null = null,
 ): JsonObject {
 	const brief = emptyBrief();
+	if (hints.home && !hints.invalid) {
+		const { use, country, note } = hints.home;
+		return chooseCountryRules(
+			{
+				brief: {
+					...brief,
+					project_use: use,
+					site: { ...brief.site, country_code: country },
+					project_note: note,
+				},
+			},
+			country,
+		);
+	}
 	const inputs: Record<string, Json> = {
 		brief: {
 			...brief,

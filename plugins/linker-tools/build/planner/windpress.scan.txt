@@ -153,6 +153,7 @@ sc-layout
 sc-layout-panels
 sc-layout-review
 sc-layout-toolbar
+sc-load-import
 sc-loading
 sc-main
 sc-map-consent
@@ -176,7 +177,6 @@ sc-module-table
 sc-muted
 sc-nav
 sc-next
-sc-note
 sc-notice
 sc-object-actions
 sc-object-branch
@@ -213,6 +213,7 @@ sc-profile-fields
 sc-profile-intake
 sc-profile-mapping
 sc-profile-panel
+sc-profile-period
 sc-profile-range
 sc-profile-review
 sc-profile-sources
@@ -257,6 +258,7 @@ sc-report-table
 sc-report-versions
 sc-report-workspace
 sc-result-section
+sc-retained-inverter
 sc-review
 sc-review-actions
 sc-review-choice
@@ -277,6 +279,7 @@ sc-roof-plan-entry
 sc-roof-preview
 sc-roof-props
 sc-roof-shape
+sc-roof-sources
 sc-roof-studio
 sc-roof-tools
 sc-roof-vertex
@@ -322,6 +325,7 @@ sc-solar-methods
 sc-solar-total
 sc-source-hashes
 sc-source-measurements
+sc-source-review
 sc-step-label
 sc-step-number
 sc-studio-canvas
@@ -348,6 +352,7 @@ sc-trace-controls
 sc-trace-explorer
 sc-trace-table
 sc-transfer-lines
+sc-transfer-version
 sc-view-switch
 sc-work-aside
 sc-work-grid

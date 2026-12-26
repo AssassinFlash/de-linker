@@ -388,3 +388,77 @@ test("a saved model is only labelled unavailable after Woo answers", async (t) =
 	await act(async () => complete({ cards: [] }));
 	await until(() => group.textContent.includes("Saved product unavailable"));
 });
+
+test("a retained inverter stays out of procurement when its model is confirmed", async (t) => {
+	const current = await mount(t, {
+		existing_system: {
+			schema_version: 1,
+			name: "Workshop",
+			inverter_power_kw: 7.5,
+			keep_inverter: true,
+		},
+	});
+	const model = "Inverter or integrated storage system";
+	const keep = () =>
+		[...document.querySelectorAll("label")]
+			.find((el) => el.textContent.trim() === "Keep the existing inverter")
+			.querySelector("input");
+	await until(() => field(model)?.querySelector('option[value="101"]'));
+	await act(async () => document.querySelector("summary").click());
+	assert.equal(field("Inverter use").value, "retain");
+	assert.equal(current().equipment_setup, undefined);
+	await choose(model, "101");
+	assert.equal(current().equipment_setup.equipment_use.inverter, "retain");
+	assert.equal(current().equipment_setup.equipment_use.battery, "new");
+	assert.doesNotMatch(document.body.textContent, /Confirm its model/);
+	await choose(model, "");
+	assert.equal(keep().checked, true);
+	assert.equal(field("Inverter use").value, "retain");
+	assert.match(document.body.textContent, /Confirm its model/);
+	await choose(model, "101");
+	await choose("Inverter use", "replace");
+	assert.equal(keep().checked, false);
+	assert.equal(current().equipment_setup.equipment_use.inverter, "replace");
+	await choose("Inverter use", "retain");
+	assert.equal(keep().checked, true);
+	await act(async () => keep().click());
+	assert.equal(field("Inverter use").value, "new");
+	assert.equal(current().equipment_setup.inverter_product_id, null);
+});
+
+test("changing the retained primary inverter leaves the battery and annex independent", async (t) => {
+	const current = await mount(t, {
+		existing_system: {
+			schema_version: 1,
+			name: "Workshop",
+			inverter_power_kw: 8,
+			keep_inverter: true,
+		},
+	});
+	const model = "Inverter or integrated storage system";
+	await until(() => field(model)?.querySelector('option[value="101"]'));
+	await act(async () => document.querySelector("summary").click());
+	await choose(model, "101");
+	await choose("Battery or storage system", "201");
+	await choose("Battery use", "retain");
+	await act(async () => button("Multiple systems").click());
+	const [main, annex] = document.querySelectorAll(
+		"fieldset[data-project-system]",
+	);
+	await choose(model, "101", annex);
+	await choose("Inverter use", "replace", annex);
+	assert.equal(current().existing_system.keep_inverter, true);
+	const units = () => current().equipment_plant_setup.units;
+	const savedAnnex = structuredClone(units()[1]);
+	await choose("Inverter use", "new", main);
+	assert.equal(current().existing_system.keep_inverter, false);
+	assert.deepEqual(units()[0].inputs.equipment_setup.equipment_use, {
+		inverter: "new",
+		battery: "retain",
+	});
+	assert.deepEqual(units()[1], savedAnnex);
+	await choose("Inverter use", "retain", main);
+	assert.equal(current().existing_system.keep_inverter, true);
+	assert.equal(units()[0].inputs.equipment_setup.battery_product_id, 201);
+	assert.deepEqual(units()[1], savedAnnex);
+});

@@ -1,5 +1,6 @@
 import { LanguageFallback } from "./LanguageFallback.tsx";
-import { lazy, useEffect, useEffectEvent } from "react";
+import { lazy, useContext, useEffect, useEffectEvent, useRef } from "react";
+import { IntakeSessionNotice } from "./SessionBoundary.tsx";
 import { useCreationRecovery } from "./CreationRecovery.tsx";
 import { equipmentDraft } from "../domain/equipment.ts";
 import {
@@ -11,7 +12,7 @@ import { Notice } from "./Notice.tsx";
 import { RoofMapAction } from "./RoofMapAction.tsx";
 import { RoofStart } from "./RoofStart.tsx";
 import { ProjectHeading } from "./configurator/ProjectHeading.tsx";
-import { ProjectSummary, projectFacts } from "./configurator/ProjectFacts.tsx";
+import { ProjectSummary, intakeFacts } from "./configurator/ProjectFacts.tsx";
 import {
 	AnnualElectricityUse,
 	HomepageDemand,
@@ -35,6 +36,7 @@ import { submitCreation } from "./submitCreation.ts";
 import { CarriedProjectInputs } from "./CarriedProjectInputs.tsx";
 export function NewProject(props: NewProjectProps) {
 	const state = useNewProjectState(props);
+	const sessionNotice = useContext(IntakeSessionNotice);
 	useComparisonHandoff(state);
 	const {
 		session,
@@ -113,22 +115,31 @@ export function NewProject(props: NewProjectProps) {
 	function submit(...args: CreationSubmit) {
 		return submitCreation(state, ...args);
 	}
+	const revealDetails = useRef(false);
+	function openDetails() {
+		if (!enterDetails) return;
+		revealDetails.current = true;
+		enterDetails();
+	}
 	function admittedAction(
 		action: "details" | "submit",
 		...args: Parameters<typeof submit>
 	) {
 		if (admitted && !checking && !recoveryChecking) {
-			if (action === "details") enterDetails?.();
+			if (action === "details") openDetails();
 			else void submit(...args);
 			return;
 		}
 		if (!ensureSession || !startedWithoutSession.current) return;
 		pendingSubmit.current = args;
 		setWaitingAction(action);
-		void ensureSession().catch(() => setWaitingAction(null));
+		void ensureSession().catch(() => {
+			// Retry may resume navigation, never a failed creation request.
+			setWaitingAction((pending) => (pending === "details" ? pending : null));
+		});
 	}
 	const continueAction = useEffectEvent(() => {
-		if (waitingAction === "details") enterDetails?.();
+		if (waitingAction === "details") openDetails();
 		if (waitingAction !== "submit") return;
 		// The click preceded admission. Do not create another project while
 		// the visitor has yet to choose between an old request and a new one.
@@ -289,6 +300,14 @@ export function NewProject(props: NewProjectProps) {
 						}}
 						compareDisabled={invalidDemand.size > 0}
 						details={() => admittedAction("details")}
+						sessionStatus={
+							sessionNotice ??
+							(waitingAction && (
+								<p role="status">
+									{__("Preparing your workspace…", "linker-tools")}
+								</p>
+							))
+						}
 					/>
 					<PreliminaryOptions
 						headingRef={preliminaryHeading}
@@ -301,11 +320,6 @@ export function NewProject(props: NewProjectProps) {
 						}
 					/>
 					{pendingRequests}
-					{waitingAction && (
-						<p role="status">
-							{__("Preparing your workspace…", "linker-tools")}
-						</p>
-					)}
 					{(busy || creationPending) && (
 						<p role="status">{__("Creating…", "linker-tools")}</p>
 					)}
@@ -462,6 +476,7 @@ export function NewProject(props: NewProjectProps) {
 						roofAction={mapAction}
 						edit={edit}
 						creation={{
+							revealDetails,
 							...(returnToComparison &&
 								!profileForm.file && {
 									returnToComparison,
@@ -580,7 +595,7 @@ export function NewProject(props: NewProjectProps) {
 									? systemNames()[brief.system_scope]
 									: __("Not specified", "linker-tools"),
 							],
-							...projectFacts(inputs, locale),
+							...intakeFacts(inputs, locale),
 						]}
 					/>
 				</div>

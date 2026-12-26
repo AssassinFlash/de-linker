@@ -67,11 +67,14 @@ final class CompatibilityTest extends TestCase {
 				'model'      => $product['model'],
 			);
 		}
-		$models = array( 'BC2-HV1', 'SEC3000C', 'DTSU666', 'EF BD-B-S1', 'EF HD-P1-10K0-S2' );
+		$models = array( 'BC2-HV1', 'SEC3000C', 'DTSU666', 'EF BD-B-S1', 'EF HD-P1-10K0-S2', 'GW30K-STS-G10', 'GW60K-STS-G10' );
 		foreach ( $this->known_pairs() as $pair ) {
 			$models = array_merge( $models, array_slice( $pair, 0, 2 ) );
 		}
 		foreach ( $this->on_sale_etr_models() as $model ) {
+			$models[] = $model[0];
+		}
+		foreach ( $this->on_sale_esa_models() as $model ) {
 			$models[] = $model[0];
 		}
 		foreach ( array_unique( $models ) as $i => $model ) {
@@ -355,6 +358,117 @@ final class CompatibilityTest extends TestCase {
 		);
 		$this->assertNotSame( array(), $answer[0]['conditions'] );
 		$this->assertNotSame( array(), $answer[0]['documents'] );
+	}
+
+	/**
+	 * The ESA inverters carry a built-in BACK-UP port; an external STS is optional
+	 * and scoped to a standalone single-inverter system, never a parallel group.
+	 *
+	 * @dataProvider on_sale_esa_models
+	 *
+	 * @param string $model The inverter model (pa_model).
+	 */
+	public function test_goodwe_esa_backup_port_and_optional_sts_stay_scoped( string $model ): void {
+		$built_in = Compatibility::requirements( $model, 'backup', null, $this->manifest );
+		$this->assertCount( 1, $built_in );
+		$this->assertTrue( $built_in[0]['included'] );
+		$this->assertSame( array(), $built_in[0]['accessories'] );
+
+		$single_unselected = Compatibility::requirements(
+			$model,
+			'backup',
+			null,
+			$this->manifest,
+			array(
+				'operating_mode' => 'backup',
+				'topology'       => 'single_converter',
+			)
+		);
+		$this->assertCount( 1, $single_unselected );
+		$this->assertTrue( $single_unselected[0]['included'] );
+		$this->assertSame( array(), $single_unselected[0]['accessories'] );
+
+		$with_sts30 = Compatibility::requirements(
+			$model,
+			'backup',
+			null,
+			$this->manifest,
+			array(
+				'operating_mode'        => 'backup',
+				'topology'              => 'single_converter',
+				'controller_product_id' => $this->product_id( 'GW30K-STS-G10' ),
+			)
+		);
+		$this->assertCount( 2, $with_sts30 );
+		$included = array_values( array_filter( $with_sts30, static fn ( array $row ): bool => $row['included'] ) );
+		$sts      = array_values( array_filter( $with_sts30, static fn ( array $row ): bool => ! $row['included'] ) );
+		$this->assertCount( 1, $included );
+		$this->assertSame( array(), $included[0]['accessories'] );
+		$this->assertCount( 1, $sts );
+		$this->assertSame( $this->product_id( 'GW30K-STS-G10' ), $sts[0]['accessories'][0]['product_id'] );
+		$this->assertFalse( isset( $sts[0]['max_units'] ) );
+
+		$with_sts60 = Compatibility::requirements(
+			$model,
+			'backup',
+			null,
+			$this->manifest,
+			array(
+				'operating_mode'        => 'backup',
+				'topology'              => 'single_converter',
+				'controller_product_id' => $this->product_id( 'GW60K-STS-G10' ),
+			)
+		);
+		$this->assertCount( 2, $with_sts60 );
+		$included = array_values( array_filter( $with_sts60, static fn ( array $row ): bool => $row['included'] ) );
+		$sts      = array_values( array_filter( $with_sts60, static fn ( array $row ): bool => ! $row['included'] ) );
+		$this->assertCount( 1, $included );
+		$this->assertSame( array(), $included[0]['accessories'] );
+		$this->assertCount( 1, $sts );
+		$this->assertSame( $this->product_id( 'GW60K-STS-G10' ), $sts[0]['accessories'][0]['product_id'] );
+		$this->assertFalse( isset( $sts[0]['max_units'] ) );
+
+		$parallel = Compatibility::requirements(
+			$model,
+			'backup',
+			null,
+			$this->manifest,
+			array(
+				'operating_mode'        => 'backup',
+				'topology'              => 'parallel_group',
+				'controller_product_id' => $this->product_id( 'GW30K-STS-G10' ),
+			)
+		);
+		$this->assertCount( 1, $parallel );
+		$this->assertTrue( $parallel[0]['included'] );
+		$this->assertSame( array(), $parallel[0]['accessories'] );
+	}
+
+	/**
+	 * The 17 on-sale ESA models, as the products' pa_model terms state them.
+	 *
+	 * @return list<list<string>>
+	 */
+	public function on_sale_esa_models(): array {
+		return array(
+			array( 'GW3K-EHA-G20' ),
+			array( 'GW3.6K-EHA-G20' ),
+			array( 'GW5K-EHA-G20' ),
+			array( 'GW6K-EHA-G20' ),
+			array( 'GW8K-EHA-G20' ),
+			array( 'GW10K-EHA-G20' ),
+			array( 'GW5K-ETA-G20' ),
+			array( 'GW6K-ETA-G20' ),
+			array( 'GW8K-ETA-G20' ),
+			array( 'GW9.999K-ETA-G20' ),
+			array( 'GW10K-ETA-G20' ),
+			array( 'GW12K-ETA-G20' ),
+			array( 'GW15K-ETA-G20' ),
+			array( 'GW20K-ETA-G20' ),
+			array( 'GW25K-ETA-G20' ),
+			array( 'GW29.999K-ETA-G20' ),
+			array( 'GW30K-ETA-G20' ),
+		);
 	}
 
 	/**

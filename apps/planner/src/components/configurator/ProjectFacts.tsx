@@ -1,11 +1,27 @@
 import type { JsonObject } from "../../data/protocol.ts";
-import { readBrief } from "../../domain/brief.ts";
+import { readBrief, type Brief } from "../../domain/brief.ts";
 import { equipmentDraft } from "../../domain/equipment.ts";
 import { hasPlant, readPlantDraft } from "../../domain/equipmentPlant.ts";
 import { readScenarioDraft } from "../../domain/energyScenario.ts";
 import { energyGoal } from "../../domain/energyGoal.ts";
 import { formatDecimal } from "../../domain/decimal.ts";
 import { __ } from "../../i18n.ts";
+
+export function siteUseLabel(use: NonNullable<Brief["project_use"]>) {
+	return {
+		residential: __("Residential", "linker-tools"),
+		commercial: __("Commercial", "linker-tools"),
+		industrial: __("Industrial", "linker-tools"),
+	}[use];
+}
+
+/** Intake summaries are private. The inquiry has its own note-sharing control. */
+export function intakeFacts(inputs: JsonObject, locale: string) {
+	const facts = projectFacts(inputs, locale);
+	const note = inputs.brief && readBrief(inputs.brief).project_note.trim();
+	if (note) facts.push([__("Your project note", "linker-tools"), note]);
+	return facts;
+}
 
 export function projectFacts(inputs: JsonObject, locale: string) {
 	const facts: [string, string][] = [];
@@ -20,14 +36,11 @@ export function projectFacts(inputs: JsonObject, locale: string) {
 			.filter(Boolean)
 			.join(", ");
 		if (location) facts.push([__("Location", "linker-tools"), location]);
-		if (brief.project_use) {
-			const uses = {
-				residential: __("Residential", "linker-tools"),
-				commercial: __("Commercial", "linker-tools"),
-				industrial: __("Industrial", "linker-tools"),
-			};
-			facts.push([__("Site use", "linker-tools"), uses[brief.project_use]]);
-		}
+		if (brief.project_use)
+			facts.push([
+				__("Site use", "linker-tools"),
+				siteUseLabel(brief.project_use),
+			]);
 		if (brief.annual_load.kwh !== null)
 			facts.push([
 				__("Annual electricity use", "linker-tools"),
@@ -110,6 +123,11 @@ export function projectFacts(inputs: JsonObject, locale: string) {
 				Array.from(limits).join(", "),
 			]);
 	}
+	return facts.concat(backupFacts(inputs, locale));
+}
+
+export function backupFacts(inputs: JsonObject, locale: string) {
+	const facts: [string, string][] = [];
 	const backup = inputs.backup_demand as JsonObject | undefined;
 	if (typeof backup?.load_kw === "number")
 		facts.push([

@@ -586,6 +586,58 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 
 
 
+.linker-account #linker-recover-inquiry {
+	display: grid;
+	justify-items: start;
+	gap: 12px;
+	padding: clamp(16px, 3vw, 24px);
+	scroll-margin-top: 132px;
+}
+
+.linker-account #linker-recover-inquiry h3 { margin: 0; font-size: 17px; font-weight: 600; }
+.linker-account #linker-recover-inquiry p { margin: 0; max-width: 68ch; line-height: 1.6; }
+
+.linker-account form:has(input[name="linker_claim_nonce"]) {
+	display: grid;
+	gap: 16px;
+	justify-items: start;
+}
+
+.linker-account .linker-account-topic {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin: 4px 0;
+}
+
+.linker-account .linker-account-topic:has([data-inquiry-source]) {
+	padding: clamp(14px, 2vw, 20px);
+	border: 1px solid var(--acct-line);
+	border-radius: 16px;
+	background: var(--proto-teal-50, #f1f9f7);
+}
+.linker-account-topic [data-inquiry-source] {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	color: var(--proto-teal-700);
+	text-decoration: underline;
+	overflow-wrap: anywhere;
+}
+.linker-account-topic [data-inquiry-source] + span {
+	flex-basis: 100%;
+	font-size: 14px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.linker-account-topic:has([data-inquiry-source]) > strong { margin-inline-end: auto; }
+@media (max-width: 700px) {
+	.linker-account .linker-account-topic { gap: 10px; }
+	.linker-account .linker-account-topic > .linker-account-btn { width: 100%; }
+	.linker-account .linker-account-topic .linker-form-assistant { margin-inline: auto; }
+}
+
 /* WooCommerce's own order details table (items, totals, the datasheet links of
  * each line), Customer details block and "Request again" button, in the
  * prototype's reading: one line per product, the totals as a right-hand
@@ -695,7 +747,22 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 	padding: 12px 24px;
 }
 
-.linker-account .linker-account-doc .linker-account-row-number { overflow-wrap: anywhere; }
+.linker-account .linker-account-doc .linker-account-action {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	max-width: 100%;
+	color: var(--proto-teal-800);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.linker-account .linker-account-doc .linker-account-action:hover { color: var(--proto-teal-700); }
+.linker-account .linker-account-doc .linker-account-action:focus-visible { outline: 2px solid var(--proto-teal-600); outline-offset: 3px; }
+
 .linker-account .linker-account-doc-icon {
 	display: grid;
 	place-items: center;
@@ -883,3 +950,20 @@ body.woocommerce-account .linker-account-undo:focus-visible { outline: 2px solid
 
 .linker-account .linker-account-quotation { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--acct-line); }
 .linker-account .linker-account-quotation-number { flex: 1 1 220px; font-size: 14px; font-weight: 600; color: var(--proto-teal-800); }
+
+.linker-account .linker-account-validity {
+	display: block;
+	margin-top: 6px;
+	font-size: 13px;
+	line-height: 1.55;
+	font-weight: 500;
+	color: var(--proto-teal-800);
+	overflow-wrap: anywhere;
+}
+
+.linker-account .linker-account-validity:empty { display: none; }
+
+.linker-account .linker-account-quotation[data-expired="yes"] .linker-account-validity {
+	color: #92400e;
+	font-weight: 600;
+}

@@ -19,15 +19,15 @@ from pydantic_ai.ui.vercel_ai import response_types as ui
 from pydantic_ai.usage import UsageLimits
 
 from linker_genie import (
-    attachments,
     chat_navigation,
+    chat_uploads,
     contact,
     jev,
     knowledge,
     timing,
 )
 from linker_genie.abilities import AbilityClient
-from linker_genie.agent import build_model, model_name
+from linker_genie.agent import build_model
 from linker_genie.chat_actions import direct, page_actions, shortcuts
 from linker_genie.chat_cards import visible_part
 from linker_genie.chat_completion import InterruptedReply, complete_reply
@@ -185,13 +185,19 @@ async def chat(
         owned_model = None
         stage = "prepare"
         try:
-            if uploads:
+            file_reply = chat_uploads.FileReply()
+            if uploads or prior:
                 with clock.phase(timing.ATTACHMENTS):
-                    desk.fresh = await blocking(
-                        attachments.read, uploads, prior, vision(), model=model_name()
+                    file_reply = await blocking(
+                        chat_uploads.prepare,
+                        desk,
+                        uploads,
+                        vision() if uploads else None,
                     )
             status = bool(_STATUS.search(question)) and not uploads
-            visitor_reply = "" if uploads else chat_navigation.visitor_reply(desk)
+            direct_reply = file_reply.answer or (
+                "" if uploads else chat_navigation.visitor_reply(desk)
+            )
             service_question = (
                 not uploads
                 and (
@@ -204,8 +210,14 @@ async def chat(
             library_prompt = (
                 not uploads and question.strip().casefold() in LIBRARY_PROMPTS
             )
-            fixed_reply = status or service_question or library_prompt or visitor_reply
-            actions = [] if fixed_reply else await blocking(shortcuts, desk)
+            fixed_reply = status or service_question or library_prompt or direct_reply
+            actions = (
+                []
+                if fixed_reply
+                else await blocking(
+                    shortcuts, desk, file_reply, context.get("comparison_ids")
+                )
+            )
             open_question = not (fixed_reply or actions or desk.correction)
             if open_question and reader is not None:
                 try:
@@ -234,8 +246,8 @@ async def chat(
                 actions = [(desk.build_configurator_prefill, {})]
             stage = "direct_stream"
             generated = False
-            if visitor_reply:
-                source = text_reply(visitor_reply)
+            if direct_reply:
+                source = text_reply(direct_reply)
             elif library_prompt:
                 source = text_reply(
                     desk.wording(

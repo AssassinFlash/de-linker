@@ -117,8 +117,20 @@ final class ExternalAuthorityProof {
 .lk-ab-dir-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.875rem}
 @media (max-width:600px){.lk-ab-dir-grid{grid-template-columns:1fr}}
 .lk-ab-dir-card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:1.125rem;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;color:#0f172a}
+.lk-ab-dir-card:hover{border-color:#1d4ed8;box-shadow:0 4px 12px rgba(15,23,42,0.07)}
 .lk-ab-dir-card strong{font-size:0.98rem;line-height:1.3;color:#0f172a}
 .lk-ab-dir-card span{margin-top:0.4rem;font-size:0.82rem;color:#475569}
+.lk-ab-press-card{margin-top:1.125rem;background:#fff;border:1px solid #cbd5e1;border-left:4px solid #1d4ed8;border-radius:12px;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1.25rem 1.75rem}
+@media (max-width:820px){.lk-ab-press-card{flex-direction:column;align-items:flex-start;padding:1.125rem 1.25rem}}
+.lk-ab-press-body{min-width:0;max-width:780px}
+.lk-ab-press-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem 0.65rem;margin-bottom:0.45rem;font-size:0.78rem;color:#475569}
+.lk-ab-press-pill{background:#dbeafe;color:#1e40af;font-weight:700;padding:0.15rem 0.55rem;border-radius:999px;font-size:0.7rem;letter-spacing:0.04em;text-transform:uppercase}
+.lk-ab-press-venue{font-weight:600;color:#0f172a}
+.lk-ab-press-title{margin:0 0 0.35rem;font-size:1.06rem;line-height:1.35;color:#0f172a}
+.lk-ab-press-copy{margin:0;font-size:0.87rem;line-height:1.55;color:#334155}
+.lk-ab-press-link{flex-shrink:0;display:inline-flex;align-items:center;gap:0.35rem;min-height:2.75rem;padding:0.55rem 1rem;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;color:#1d4ed8;font-size:0.85rem;font-weight:600;text-decoration:none;white-space:nowrap}
+.lk-ab-press-link:hover{background:#dbeafe;border-color:#1d4ed8;color:#1e40af}
+@media (max-width:420px){.lk-ab-press-link{white-space:normal}}
 .lk-bk-companion{margin:1.75rem 0;padding:1.25rem 1.35rem;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1d4ed8;border-radius:10px}
 .lk-bk-eyebrow{margin:0 0 0.35rem;font-size:0.74rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#1d4ed8}
 .lk-bk-title{margin:0 0 0.45rem;font-size:1.05rem;line-height:1.35;color:#0f172a}
@@ -314,26 +326,7 @@ CSS;
 					'url'   => 'https://www.energytech.com/',
 				),
 			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => ContactChannels::DIRECTORY_MENDELEY . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance & Inverter-Battery Compatibility Reference Dataset',
-				'url'        => ContactChannels::DIRECTORY_MENDELEY,
-				'identifier' => self::MENDELEY_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array( '@id' => $chester_id ),
-			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => self::ZENODO_DATASET_DOI_URL . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance Reference Archive',
-				'url'        => self::ZENODO_DATASET_DOI_URL,
-				'identifier' => self::ZENODO_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array( '@id' => $chester_id ),
-			),
+			...self::dataset_references( array( '@id' => $chester_id ) ),
 		);
 	}
 
@@ -362,37 +355,50 @@ CSS;
 					'url'   => 'https://www.energytech.com/',
 				),
 			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => ContactChannels::DIRECTORY_MENDELEY . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance & Inverter-Battery Compatibility Reference Dataset',
-				'url'        => ContactChannels::DIRECTORY_MENDELEY,
-				'identifier' => self::MENDELEY_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array(
+			...self::dataset_references(
+				array(
 					'@type' => 'Organization',
 					'name'  => 'Linker Technology GmbH',
-				),
-			),
-			array(
-				'@type'      => 'Dataset',
-				'@id'        => self::ZENODO_DATASET_DOI_URL . '#dataset',
-				'name'       => 'European C&I BESS Grid Compliance Reference Archive',
-				'url'        => self::ZENODO_DATASET_DOI_URL,
-				'identifier' => self::ZENODO_DATASET_DOI_URL,
-				'license'    => 'https://creativecommons.org/licenses/by/4.0/',
-				'inLanguage' => 'en',
-				'creator'    => array(
-					'@type' => 'Organization',
-					'name'  => 'Linker Technology GmbH',
-				),
+				)
 			),
 		);
 	}
 
 	/**
-	 * Verified German corporate identity and curated European industry profiles.
+	 * The same published datasets are cited by the expert and the organization.
+	 *
+	 * @param array<string,string> $creator Creator reference for this page.
+	 * @return list<array<string,mixed>>
+	 */
+	private static function dataset_references( array $creator ): array {
+		return array(
+			array(
+				'@type'       => 'Dataset',
+				'@id'         => ContactChannels::DIRECTORY_MENDELEY . '#dataset',
+				'name'        => 'European C&I BESS Grid Compliance & Inverter-Battery Compatibility Reference Dataset',
+				'description' => 'Reference data on grid connection requirements and inverter compatibility with high-voltage batteries for European commercial storage projects.',
+				'url'         => ContactChannels::DIRECTORY_MENDELEY,
+				'identifier'  => self::MENDELEY_DATASET_DOI_URL,
+				'license'     => 'https://creativecommons.org/licenses/by/4.0/',
+				'inLanguage'  => 'en',
+				'creator'     => $creator,
+			),
+			array(
+				'@type'       => 'Dataset',
+				'@id'         => self::ZENODO_DATASET_DOI_URL . '#dataset',
+				'name'        => 'European C&I BESS Grid Compliance Reference Archive',
+				'description' => 'Reference tables on grid connection rules in Germany, Austria, Switzerland and Denmark, including German VDE thresholds for commercial battery storage.',
+				'url'         => self::ZENODO_DATASET_DOI_URL,
+				'identifier'  => self::ZENODO_DATASET_DOI_URL,
+				'license'     => 'https://creativecommons.org/licenses/by/4.0/',
+				'inLanguage'  => 'en',
+				'creator'     => $creator,
+			),
+		);
+	}
+
+	/**
+	 * Verified German corporate identity, curated European industry profiles and trade press feature.
 	 *
 	 * @param string $lang Page language.
 	 * @return string
@@ -400,7 +406,7 @@ CSS;
 	public static function about_trust_stage( string $lang ): string {
 		$de          = 'de' === $lang;
 		$html        = '<section class="lk-ab-trust" id="lk-ab-trust-stage" aria-labelledby="lk-ab-trust-heading"><div class="lk-ab-trust-wrap">';
-		$html       .= '<div class="lk-ab-trust-head"><span class="lk-ab-trust-eyebrow">' . esc_html( $de ? 'REGISTERDATEN & VERIFIZIERTE INDUSTRIEPROFILE' : 'CORPORATE REGISTRY & VERIFIED EUROPEAN PROFILES' ) . '</span>';
+		$html       .= '<div class="lk-ab-trust-head"><span class="lk-ab-trust-eyebrow">' . esc_html( $de ? 'REGISTERDATEN, INDUSTRIEPROFILE & FACHPRESSE' : 'CORPORATE REGISTRY, INDUSTRY PROFILES & TRADE PRESS' ) . '</span>';
 		$html       .= '<h2 id="lk-ab-trust-heading">' . esc_html( $de ? 'Geprüfte Unternehmensidentität in Deutschland und Europa' : 'Verified German corporate identity & European industry records' ) . '</h2></div>';
 		$html       .= '<div class="lk-ab-trust-layout"><div class="lk-ab-legal-card"><div>';
 		$html       .= '<p class="lk-ab-trust-eyebrow">' . esc_html( 'Linker Technology GmbH' ) . '</p>';
@@ -439,7 +445,18 @@ CSS;
 		foreach ( $directories as $directory ) {
 			$html .= '<a class="lk-ab-dir-card" href="' . esc_url( $directory['url'] ) . '" target="_blank" rel="noopener noreferrer"><strong>' . esc_html( $directory['title'] ) . '</strong><span>' . esc_html( $directory['copy'] ) . ' <span aria-hidden="true">↗</span></span></a>';
 		}
-		return $html . '</div></div></div></section>';
+		$html      .= '</div></div>';
+		$press_copy = $de
+			? 'Englischsprachiger Fachbeitrag von Chester John zu Entkupplungsschutz, AC-gekoppelter vs. hybrider BESS-Architektur und STS-Notstromumschaltung für gewerbliche Dach-PV.'
+			: 'Engineering feature by Chester John on anti-islanding protection, AC-coupled vs. hybrid BESS architecture, and static transfer switching for commercial rooftop solar.';
+		$html      .= '<article class="lk-ab-press-card"><div class="lk-ab-press-body">';
+		$html      .= '<div class="lk-ab-press-meta"><span class="lk-ab-press-pill">' . esc_html( $de ? 'Fachpresse' : 'Trade Press' ) . '</span>';
+		$html      .= '<span class="lk-ab-press-venue">' . esc_html( 'EnergyTech · EndeavorB2B' ) . '</span><span aria-hidden="true">·</span>';
+		$html      .= '<time datetime="2026-12-15">' . esc_html( $de ? '15.12.2026' : 'Dec 15, 2026' ) . '</time></div>';
+		$html      .= '<h3 class="lk-ab-press-title">' . esc_html( self::ENERGYTECH_PUBLICATION_TITLE ) . '</h3>';
+		$html      .= '<p class="lk-ab-press-copy">' . esc_html( $press_copy ) . '</p></div>';
+		$html      .= '<a class="lk-ab-press-link" href="' . esc_url( self::ENERGYTECH_PUBLICATION_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $de ? 'Bei EnergyTech lesen' : 'Read on EnergyTech' ) . ' <span aria-hidden="true">↗</span></a></article>';
+		return $html . '</div></section>';
 	}
 
 	/**

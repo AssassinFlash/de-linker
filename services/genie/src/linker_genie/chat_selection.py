@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from linker_genie.chat_documents import FileRequest, named
 from linker_genie.chat_rating import rated_follow_up
-from linker_genie.chat_tools import BRANDS, Desk, Json
+from linker_genie.chat_tools import BRANDS, COMPARE, Desk, Json
 from linker_genie.lexicon import normalize
 from linker_genie.routing.contract import Call, Route
 from linker_genie.source_models import ENGINEERING, codes
@@ -42,18 +42,6 @@ def _key(text: str) -> str:
     return re.sub(r"[-\s]+", "", _fold(text))
 
 
-def _available(desk: Desk) -> dict[int, Json]:
-    return {
-        pid: row
-        for pid, row in desk.permission.products.items()
-        if not row.get("engineering_role")
-        and (
-            "locale_product_ids" not in row
-            or row["locale_product_ids"].get(desk.lang) in row["published_locale_ids"]
-        )
-    }
-
-
 def _matches(products: dict[int, Json], text: str) -> set[int]:
     key = _key(text)
     return {
@@ -78,7 +66,7 @@ def _uncertain(desk: Desk) -> Actions:
 def mentioned_product(desk: Desk) -> int | None:
     """Resolve explicit product references before borrowing the current page."""
     text = _fold(desk.question)
-    products = _available(desk)
+    products = desk.permission.catalogue_for(desk.lang)
     owners = {
         pid
         for pid, row in products.items()
@@ -163,7 +151,7 @@ def _search(desk: Desk, **filters: str) -> Actions:
     if "brand" in filters and desk.selection_ids is None:
         desk.selection_ids = frozenset(
             pid
-            for pid, row in _available(desk).items()
+            for pid, row in desk.permission.catalogue_for(desk.lang).items()
             if (row.get("brand") or "").casefold() == filters["brand"]
         )
     desk.correction = Route("products", (Call("linker/search-products", filters),))
@@ -212,6 +200,60 @@ def _series(
     desk.selection_ids = frozenset(members)
     filters = {"brand": brand} if brand else {}
     return _search(desk, text=name, **filters)
+
+
+_COMPARE_CHIPS = {option.casefold() for option in COMPARE.values()} | {
+    "compare these systems",
+    "diese systeme vergleichen",
+}
+# Match the whole request. A named model, document or technical qualifier
+# belongs to its own resolver, even when the question starts with "compare".
+_COMPARE_REQUEST = re.compile(
+    r"(?:(?:(?:can|could) you )?(?:please )?compare|what(?:'s| is) the difference between|"
+    r"(?:bitte )?vergleiche(?:n sie)?(?: bitte)?|was ist der unterschied zwischen) (.+)"
+    r"|(?:bitte )?(.+?) (?:bitte )?vergleichen"
+)
+_COUNTS = {
+    "two": 2,
+    "both": 2,
+    "beide": 2,
+    "beiden": 2,
+    "zwei": 2,
+    "three": 3,
+    "drei": 3,
+    "four": 4,
+    "vier": 4,
+}
+_ITEMS = r"(?:models|products|systems|devices|modellen?|produkten?|systemen?|geräten?)"
+_COLUMNS = re.compile(
+    r"these|those|them|diese|sie|"
+    r"(?:(?:the|these|those|die|den|diese|diesen) )?"
+    r"(?:selected |ausgewählten )?"
+    rf"(?:({'|'.join(_COUNTS)}|[0-9])(?: {_ITEMS})?|{_ITEMS})"
+)
+
+
+def comparison_columns(desk: Desk, current: object) -> list[int] | None:
+    """None leaves the question untouched. An empty list asks for a selection."""
+    text = desk.question.strip().casefold()
+    if current is None or desk.page.type != "other":
+        return desk.previous_ids() if text in _COMPARE_CHIPS else None
+
+    request = _COMPARE_REQUEST.fullmatch(" ".join(text.rstrip("?.! ").split()))
+    if not request:
+        return None
+    match = _COLUMNS.fullmatch(request[1] or request[2])
+    if not match:
+        return None
+    if not isinstance(current, list) or not 2 <= len(current) <= 4:
+        return []
+    count = match[1]
+    if count and count != str(len(current)) and _COUNTS.get(count) != len(current):
+        return []
+    published = desk.permission.catalogue_for(desk.lang)
+    if not all(type(pid) is int and pid in published for pid in current):
+        return []
+    return current if len(set(current)) == len(current) else []
 
 
 def _compare(desk: Desk, products: dict[int, Json], text: str) -> Actions | None:
@@ -289,7 +331,7 @@ def selection(desk: Desk) -> Actions | None:
     if not raw or "\n" in raw or len(raw) > 480:
         return None
     query = _fold(raw).rstrip("?.! ")
-    products = _available(desk)
+    products = desk.permission.catalogue_for(desk.lang)
     if rating := rated_follow_up(desk, products):
         desk.correction = rating
         return []

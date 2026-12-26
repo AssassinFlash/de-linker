@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 namespace Linker\Commerce\Tests\Unit\Account;
 
 use Linker\Commerce\Account\AuthTemplates;
+use Linker\Commerce\Account\PasswordReturn;
 use Linker\Commerce\Tests\TestCase;
 use WP_Mock;
 
@@ -29,7 +30,10 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_register_hooks_the_query_vars_the_template_filter_and_the_notices(): void {
 		$auth = new AuthTemplates();
-		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'product_login_destination' ) );
+		WP_Mock::expectActionAdded( 'lostpassword_post', array( PasswordReturn::class, 'remember' ), PHP_INT_MAX, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_customer_reset_password', array( PasswordReturn::class, 'confirmed' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_login_redirect', array( $auth, 'login_destination' ), 10, 2 );
+		WP_Mock::expectFilterAdded( 'woocommerce_registration_redirect', array( $auth, 'login_destination' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_get_query_vars', array( $auth, 'query_vars' ) );
 		WP_Mock::expectFilterAdded( 'wc_get_template', array( $auth, 'template' ), 30, 2 );
 		WP_Mock::expectFilterAdded( 'seopress_titles_title', array( $auth, 'document_title' ), 45 );
@@ -112,6 +116,14 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_recovery_links_follow_the_visitor( string $file, bool $signed_in, string $account_url ): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'is_wc_endpoint_url' )->with( 'saved-solutions' )->andReturn( false );
+		WP_Mock::userFunction(
+			'is_wc_endpoint_url',
+			array(
+				'args'   => array( 'view-order' ),
+				'return' => false,
+			)
+		);
 		WP_Mock::userFunction( 'is_account_page', array( 'return' => true ) );
 		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => $signed_in ) );
 		WP_Mock::userFunction(
@@ -179,6 +191,14 @@ final class AuthTemplatesTest extends TestCase {
 	 */
 	public function test_recovery_retry_keeps_notice_and_input_inside_the_card(): void {
 		$this->plain_text();
+		WP_Mock::userFunction( 'is_wc_endpoint_url' )->with( 'saved-solutions' )->andReturn( false );
+		WP_Mock::userFunction(
+			'is_wc_endpoint_url',
+			array(
+				'args'   => array( 'view-order' ),
+				'return' => false,
+			)
+		);
 		WP_Mock::userFunction( 'is_account_page', array( 'return' => true ) );
 		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => true ) );
 		WP_Mock::userFunction( 'wc_get_page_permalink', array( 'return' => 'https://example.test/my-account/' ) );

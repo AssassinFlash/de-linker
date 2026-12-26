@@ -120,6 +120,7 @@ final class ContactChannels {
 	public const DIRECTORY_TRACXN             = 'https://tracxn.com/d/companies/linker/__UpskXKXLhZ4eV-PjOaLAWBGeYbfWkYwsey_iatlrWls';
 	public const DIRECTORY_ENV_ENERGY_LEADER  = 'https://www.environmentenergyleader.com/directories/371-solutions-directory/listing/93-linker-technology-gmbh';
 	public const DIRECTORY_PVFIRMS            = 'https://pvfirms.com/companies/linker-technology-gmbh';
+	public const DIRECTORY_ENF_SOLAR          = 'https://www.enfsolar.com/linker';
 	public const DIRECTORY_NETLIFY_DE         = 'https://de-linker-gewerbespeicher.netlify.app/';
 	public const DIRECTORY_BITBUCKET_PAGES    = 'https://linker-technology.bitbucket.io/';
 
@@ -152,6 +153,7 @@ final class ContactChannels {
 			self::DIRECTORY_EUROPAGES,
 			self::DIRECTORY_WLW,
 			self::DIRECTORY_SECONDSOL,
+			self::DIRECTORY_ENF_SOLAR,
 			self::DIRECTORY_PROVENEXPERT,
 			self::DIRECTORY_TRUSTPILOT,
 			self::DIRECTORY_MARKTPLATZ,
@@ -280,6 +282,10 @@ final class ContactChannels {
 		$attrs = '<a class="' . esc_attr( trim( 'linker-whatsapp ' . $classes ) ) . '" href="' . esc_url( self::url( $message ) ) . '" target="_blank" rel="noopener noreferrer"';
 		if ( 'screen-reader-text' === $label_class ) {
 			return $attrs . ' aria-label="' . esc_attr( $label ) . '">' . self::whatsapp_icon() . '</a>';
+		}
+		// Keep the external-link arrow with the last word on compact product buttons.
+		if ( str_ends_with( $label, ' ↗' ) ) {
+			$label = substr( $label, 0, -strlen( ' ↗' ) ) . "\u{00A0}↗";
 		}
 		return $attrs . '>' . self::whatsapp_icon()
 			. ( '' === $label_class ? esc_html( $label ) : '<span class="' . esc_attr( $label_class ) . '">' . esc_html( $label ) . '</span>' ) . '</a>';

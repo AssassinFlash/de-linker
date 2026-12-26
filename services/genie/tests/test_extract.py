@@ -38,11 +38,46 @@ def unpack(sha: str, tmp_path: Path) -> Path:
     return target
 
 
+def test_block_equality_stays_textual_while_provenance_is_retained() -> None:
+    plain = Block(kind="text", text="Battery voltage")
+    with_provenance = Block(
+        kind="text",
+        text="Battery voltage",
+        source_id="#/texts/42",
+        source_original="Battery voltage",
+    )
+
+    assert with_provenance == plain
+    assert with_provenance.source_id == "#/texts/42"
+    assert with_provenance.source_original == "Battery voltage"
+
+
 def test_every_physical_page_is_returned_in_order(tmp_path: Path) -> None:
     pages = extract(unpack(STS, tmp_path), page_count=2, garbled=[])
 
     assert [page.number for page in pages] == [1, 2]
     assert all(page.source == "docling" for page in pages)
+
+
+def test_pages_of_groups_blocks_by_physical_page_without_reordering(
+    tmp_path: Path,
+) -> None:
+    document = DoclingDocument.model_validate_json(
+        (unpack(STS, tmp_path) / "docling.json").read_text(encoding="utf-8")
+    )
+
+    pages = pages_of(document)
+
+    assert list(pages) == [1, 2]
+    assert [(block.kind, block.source_id) for block in pages[1][:2]] == [
+        ("heading", "#/texts/0"),
+        ("text", "#/texts/1"),
+    ]
+    assert [(block.kind, block.source_id) for block in pages[2]] == [
+        ("text", "#/texts/12"),
+        ("table", "#/tables/0"),
+        ("text", "#/texts/13"),
+    ]
 
 
 def test_a_datasheet_table_keeps_its_rows_and_page(tmp_path: Path) -> None:

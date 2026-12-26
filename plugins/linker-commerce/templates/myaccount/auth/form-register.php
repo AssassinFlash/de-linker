@@ -173,7 +173,7 @@ $active_step     = Fields::active_step();
 
 				</form>
 				<template data-registration-confirmation>
-					<h1 id="linker-auth-register-heading"><?php esc_html_e( 'Your account is under review', 'linker-commerce' ); ?></h1>
+					<h2 data-registration-confirmation-heading><?php esc_html_e( 'Your account is under review', 'linker-commerce' ); ?></h2>
 					<p class="woocommerce-message" role="status" tabindex="-1"></p>
 					<a class="linker-auth-btn" href="<?php echo esc_url( $signin_url ); ?>"><?php esc_html_e( 'My account', 'linker-commerce' ); ?></a>
 				</template>

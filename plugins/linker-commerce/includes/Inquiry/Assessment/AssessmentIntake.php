@@ -52,6 +52,10 @@ final class AssessmentIntake {
 					'next_at'         => time(),
 					'jobs'            => array(),
 				);
+				// Never opt an existing authorization into the guest transition on retry.
+				if ( 0 === ( $data['snapshot']['account']['id'] ?? null ) && 0 === $order->get_customer_id() ) {
+					$state['guest_team_policy'] = 1;
+				}
 			}
 		);
 		if ( $ready && $created ) {

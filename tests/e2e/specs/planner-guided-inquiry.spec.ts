@@ -194,7 +194,11 @@ async function enterProject(
 			.fill(scenario.retainedInverter.power);
 		await intake.getByLabel(text.keep).check();
 	}
-	if (scenario.selectedInverter || scenario.systems) {
+	if (
+		scenario.retainedInverter ||
+		scenario.selectedInverter ||
+		scenario.systems
+	) {
 		const equipment = intake.locator('details.sc-project-equipment');
 		if (
 			!(await equipment.evaluate(
@@ -202,6 +206,13 @@ async function enterProject(
 			))
 		)
 			await equipment.locator('summary').first().click();
+		if (scenario.retainedInverter) {
+			const use = equipment
+				.locator('select')
+				.filter({ has: intake.page().locator('option[value=retain]') })
+				.first();
+			await expect(use).toHaveValue('retain');
+		}
 	}
 	if (scenario.selectedInverter)
 		await intake
@@ -439,6 +450,20 @@ for (const scenario of scenarios) {
 							expect(projectId).toMatch(/^[a-f0-9]{32}$/);
 							if (carriedProjectId)
 								expect(projectId).toBe(carriedProjectId);
+							if (scenario.retainedInverter) {
+								const summary = page.locator(
+									'.sc-context-summary'
+								);
+								const power = Number(
+									scenario.retainedInverter.power
+								).toLocaleString(locale);
+								await expect(summary).toContainText(
+									power + ' kW'
+								);
+								await expect(summary).toContainText(
+									scenario.backup![1] + ' h'
+								);
+							}
 							await select.scrollIntoViewIfNeeded();
 							await screen(
 								page,

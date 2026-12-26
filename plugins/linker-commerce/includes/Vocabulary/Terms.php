@@ -19,6 +19,11 @@ namespace Linker\Commerce\Vocabulary;
  */
 final class Terms {
 
+	/** Moving to the inquiry form does not send anything to the team. */
+	public static function continue_to_inquiry(): string {
+		return __( 'Continue to your inquiry', 'linker-commerce' );
+	}
+
 	/**
 	 * Replacements of singular strings, in the current language.
 	 *
@@ -30,7 +35,7 @@ final class Terms {
 			'Cart totals'                                  => __( 'Totals', 'linker-commerce' ),
 			'Cart'                                         => __( 'Solution draft', 'linker-commerce' ),
 			'Update cart'                                  => __( 'Update solution draft', 'linker-commerce' ),
-			'Proceed to checkout'                          => __( 'Continue to your inquiry', 'linker-commerce' ),
+			'Proceed to checkout'                          => self::continue_to_inquiry(),
 			/* translators: %s: product name. */
 			'Remove %s from cart'                          => __( 'Remove %s from the solution draft', 'linker-commerce' ),
 			'Cart updated.'                                => __( 'Solution draft updated.', 'linker-commerce' ),

@@ -23,6 +23,7 @@ final class SelectionViewTest extends TestCase {
 	/** Native escaping and translated labels. */
 	public function setUp(): void {
 		parent::setUp();
+		WP_Mock::userFunction( 'wp_parse_url', array( 'return' => static fn ( string $url, int $part ) => parse_url( $url, $part ) ) );
 		foreach ( array( '__', 'wp_kses_post' ) as $function ) {
 			WP_Mock::passthruFunction( $function );
 		}
@@ -31,6 +32,19 @@ final class SelectionViewTest extends TestCase {
 		}
 		WP_Mock::userFunction( '_n', array( 'return' => static fn ( string $singular ): string => $singular ) );
 		WP_Mock::userFunction( 'wp_json_encode', array( 'return' => static fn ( $value ) => json_encode( $value ) ) );
+	}
+
+	/** Identify a warranty question as a FAQ, not as a product specification. */
+	public function test_warranty_details_label_the_question_on_the_form(): void {
+		$url     = 'https://site.test/faq-download/';
+		$context = array(
+			'url'       => $url,
+			'source'    => $url,
+			'title'     => 'FAQ',
+			'selection' => array( 'document' => 'How are warranty claims processed?' ),
+		);
+		$html    = SelectionView::summary( $context );
+		$this->assertStringContainsString( '<dt>FAQ</dt><dd>How are warranty claims processed?</dd>', $html );
 	}
 
 	/** Native toggle has explicit include/exclude state and never turns search into HTML. */
@@ -154,7 +168,13 @@ final class SelectionViewTest extends TestCase {
 		ob_start();
 		$view->admin( $order );
 		$this->assertStringContainsString( 'https://site/products/?q=SAJ', (string) ob_get_clean() );
-		$this->assertSame( array( SelectionContext::META => 'text' ), $view->erase( array() ) );
+		$this->assertSame(
+			array(
+				SelectionContext::META => 'text',
+				\Linker\Commerce\Contact\InquiryReference::META => 'text',
+			),
+			$view->erase( array() )
+		);
 	}
 
 	/**

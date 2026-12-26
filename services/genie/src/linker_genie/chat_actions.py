@@ -8,8 +8,10 @@ from pydantic_ai.ui.vercel_ai import response_types as ui
 
 from linker_genie import (
     chat_conditions,
+    chat_project,
     contact,
     inquiry,
+    parts,
 )
 from linker_genie.chat_catalogue import catalogue_request
 from linker_genie.chat_documents import (
@@ -19,17 +21,31 @@ from linker_genie.chat_documents import (
     title,
 )
 from linker_genie.chat_navigation import about_product
-from linker_genie.chat_selection import mentioned_product, selection
-from linker_genie.chat_tools import BACKUP, BRANDS, COMPARE, ENGINEER, Desk, Json
+from linker_genie.chat_selection import comparison_columns, mentioned_product, selection
+from linker_genie.chat_tools import BACKUP, BRANDS, ENGINEER, Desk, Json
+from linker_genie.chat_uploads import FileReply
 from linker_genie.routing.contract import Route
 from linker_genie.work import blocking
 
 
-def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
+def shortcuts(
+    desk: Desk, upload: FileReply, comparison_ids: object = None
+) -> list[tuple[Callable[..., Json], Json]]:
     """Direct structured requests use the very same tools as the agent."""
     question = desk.question.strip().casefold()
-    if desk.fresh:
+    if upload.product_id is not None:
+        return [(desk.search_ci_products, {"product_id": upload.product_id})]
+    if upload.parts_list or (
+        parts.table_reply(desk.question)
+        and desk.history
+        and any(
+            part.get("type") == "tool-match_bom_or_nameplate"
+            for part in desk.history[-1].get("parts", [])
+        )
+    ):
         return [(desk.match_bom_or_nameplate, {})]
+    if chat_project.requested_units(desk):
+        return [(desk.search_ci_products, {"product_id": desk.page.product_id})]
     if question in BRANDS or desk.brand_products is not None:
         return [(desk.search_ci_products, {"query": question})]
     if condition := chat_conditions.request(desk.question, desk.permission):
@@ -99,12 +115,7 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "handoff"})]
     if inquiry.requests_inquiry(question):
         return [(desk.open_b2b_handoff_or_draft_inquiry, {"kind": "inquiry"})]
-    backup = desk.backup_followup()
-    if question in {option.casefold() for option in COMPARE.values()} | {
-        "compare these systems",
-        "diese systeme vergleichen",
-    }:
-        ids = desk.previous_ids()
+    if (ids := comparison_columns(desk, comparison_ids)) is not None:
         if len(ids) >= 2:
             return [(desk.compare_ci_products, {"product_ids": ids})]
         desk.correction = Route(
@@ -115,7 +126,7 @@ def shortcuts(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
             ),
         )
         return []
-    if backup:
+    if backup := desk.backup_followup():
         ids = desk.previous_ids(include_documents=True)
         if len(ids) >= 2:
             models = [
@@ -167,7 +178,7 @@ def page_actions(desk: Desk) -> list[tuple[Callable[..., Json], Json]]:
     return []
 
 
-def introduction(desk: Desk, output: Json) -> str:
+def introduction(desk: Desk, output: Json, prompt: str = "") -> str:
     if desk.correction and desk.correction.answer:
         if not output.get("items") and not desk.correction.answer.endswith("?"):
             return desk.wording(
@@ -183,10 +194,11 @@ def introduction(desk: Desk, output: Json) -> str:
             )
         product_links = [f"[{p['model']}]({p['url']})" for p in output["items"]]
         if len(product_links) == 1:
-            return desk.wording(
+            details = desk.wording(
                 f"Here are the details for {product_links[0]}.",
                 f"Hier finden Sie die Angaben zu {product_links[0]}.",
             )
+            return f"{details} {prompt}" if prompt else details
         product_names = (
             ", ".join(product_links[:-1])
             + desk.wording(" and ", " und ")
@@ -270,7 +282,10 @@ async def direct(
         ):
             with desk.clock.phase("authorize"):
                 await blocking(desk.authority.validate, desk.permission)
-        if index == 0 and not early and (text := introduction(desk, result)):
+        prompt = ""
+        if index == 0 and method == desk.search_ci_products:
+            result, prompt = chat_project.prepare_card(desk, result)
+        if index == 0 and not early and (text := introduction(desk, result, prompt)):
             yield ui.TextStartChunk(id=key)
             yield ui.TextDeltaChunk(id=key, delta=text)
             yield ui.TextEndChunk(id=key)

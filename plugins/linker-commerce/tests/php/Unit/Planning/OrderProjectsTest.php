@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Tests\Unit\Planning;
 
+use Linker\Commerce\Account\InquiryList;
 use Linker\Commerce\Planning\Context;
 use Linker\Commerce\Planning\DraftTransfer;
 use Linker\Commerce\Tests\TestCase;
@@ -58,6 +59,19 @@ final class OrderProjectsTest extends TestCase {
 		$this->assertFalse( $projects[ $first ]['quantities_changed'] );
 		$this->assertTrue( $projects[ $second ]['quantities_changed'] );
 		$this->assertSame( array( 3, 7 ), array_column( array_column( $projects, 'reference' ), 'revision' ) );
+	}
+
+	/** A stored report is meaningful in the workspace even without product lines. */
+	public function test_report_summary_without_products(): void {
+		$this->plain_text();
+		WP_Mock::userFunction( 'number_format_i18n' )->andReturn( '0' );
+		$id    = str_repeat( 'a', 32 );
+		$order = \Mockery::mock( \WC_Order::class );
+		$order->allows( 'get_items' )->andReturn( array() );
+		$order->allows( 'get_meta' )->with( \Linker\Commerce\Quotation\Issuer::NUMBER_META )->andReturn( '' );
+		$order->allows( 'get_meta' )->with( '_linker_inquiry_source' )->andReturn( 'planning' );
+		$order->allows( 'get_meta' )->with( Context::META )->andReturn( array( $id => array( 'handoff' => $this->handoff( $id, 3 ) ) ) );
+		$this->assertSame( 'Planning report', InquiryList::items_summary( $order ) );
 	}
 
 	/**

@@ -42,6 +42,7 @@ final class CrawlHygiene {
 		add_filter( 'pre_http_request', array( $this, 'skip_empty_indexnow' ), 10, 3 );
 		add_action( 'send_headers', array( $this, 'feed_link_headers' ), 15 );
 		add_action( 'pre_get_posts', array( $this, 'product_feed' ), 100 );
+		add_filter( 'the_guid', array( $this, 'feed_guid' ), 5, 2 );
 		add_filter( 'self_link', array( $this, 'feed_self_link' ) );
 		add_action( 'rss2_head', array( $this, 'rss2_hub' ) );
 		add_action( 'atom_head', array( $this, 'atom_hub' ) );
@@ -386,11 +387,24 @@ final class CrawlHygiene {
 		// Feed subscribers receive the public model name and permalink.
 		add_filter( 'pre_option_rss_use_excerpt', '__return_true' );
 		add_filter( 'the_excerpt_rss', 'get_the_title_rss', 20, 0 );
-		add_filter( 'the_guid', 'get_the_permalink', 20, 0 );
 		add_filter( 'pre_get_lastpostmodified', array( $this, 'equipment_feed_modified' ), 10, 3 );
 		if ( $query->is_feed( 'atom' ) ) {
 			add_filter( 'bloginfo_url', array( $this, 'equipment_atom_id' ), 20, 2 );
 		}
+	}
+
+	/**
+	 * Use the permalink as the item GUID in every public feed.
+	 *
+	 * @param string $guid Native GUID.
+	 * @param int    $id   Current feed item ID, when available.
+	 */
+	public function feed_guid( string $guid, int $id = 0 ): string {
+		if ( is_admin() || ! is_feed() ) {
+			return $guid;
+		}
+		$permalink = $id > 0 ? get_permalink( $id ) : get_permalink();
+		return is_string( $permalink ) && '' !== $permalink ? $permalink : $guid;
 	}
 
 	/**
@@ -565,20 +579,75 @@ final class CrawlHygiene {
 		return $url ? trailingslashit( $url ) : null;
 	}
 
-	/** Media pages without a public parent render the site's 404. */
+	/**
+	 * German permalink for a missing English URL whose slug belongs to one published German object.
+	 */
+	public function unprefixed_german_target(): ?string {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Fixed method comparison.
+		if ( ! is_404() || ! in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', array( 'GET', 'HEAD' ), true ) || is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'WP_CLI' ) && WP_CLI ) || ! function_exists( 'pll_get_post_language' ) ) {
+			return null;
+		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The path is matched against a fixed slug pattern and never rendered.
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/';
+		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+		if ( 1 !== preg_match( '~^/([a-z0-9-]+?)/?$~', $path, $match ) || 'de' === $match[1] ) {
+			return null;
+		}
+		$candidates = get_posts(
+			array(
+				'post_type'   => array( 'post', 'page' ),
+				'post_status' => 'publish',
+				'name'        => $match[1],
+				'numberposts' => 5,
+			)
+		);
+		$top_level  = array_values(
+			array_filter(
+				$candidates,
+				static fn( \WP_Post $candidate ): bool => 0 === $candidate->post_parent
+			)
+		);
+		if ( 1 !== count( $top_level ) || '' !== $top_level[0]->post_password || 'de' !== pll_get_post_language( $top_level[0]->ID, 'slug' ) ) {
+			return null;
+		}
+		$permalink = get_permalink( $top_level[0] );
+		// A post argument is typed string; the guard still covers a failed lookup at runtime.
+		if ( ! is_string( $permalink ) || '' === $permalink ) { // @phpstan-ignore function.alreadyNarrowedType
+			return null;
+		}
+		if ( ! str_starts_with( (string) wp_parse_url( $permalink, PHP_URL_PATH ), '/de/' ) ) {
+			return null;
+		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Raw query string is carried onto the verified local permalink.
+		$query = isset( $_SERVER['QUERY_STRING'] ) && is_string( $_SERVER['QUERY_STRING'] ) ? wp_unslash( $_SERVER['QUERY_STRING'] ) : '';
+		return '' === $query || str_contains( $permalink, '?' ) ? $permalink : $permalink . '?' . $query;
+	}
+
+	/** Redirect media to their public parent and missing English URLs to a unique German twin. */
 	public function respond(): void {
-		if ( ! is_attachment() ) {
+		if ( is_attachment() ) {
+			$post   = get_queried_object();
+			$target = $post instanceof \WP_Post ? $this->attachment_parent( $post ) : null;
+			if ( null !== $target && wp_safe_redirect( $target, 301 ) ) {
+				exit;
+			}
+			global $wp_query;
+			$wp_query->set_404();
+			remove_action( 'template_redirect', 'redirect_canonical' );
+			status_header( 404 );
+			nocache_headers();
 			return;
 		}
-		$post   = get_queried_object();
-		$target = $post instanceof \WP_Post ? $this->attachment_parent( $post ) : null;
-		if ( null !== $target && wp_safe_redirect( $target, 301 ) ) {
+		$target = $this->unprefixed_german_target();
+		if ( null === $target ) {
+			return;
+		}
+		$private = is_user_logged_in() || (bool) preg_match( '#/(?:checkout|kasse|proforma-request|proforma-anfrage|order-received|inquiry-received|mein-konto|loesungsentwurf|cart|my-account)(?:/|$)#', $target ) || str_contains( $target, 'key=' );
+		if ( ! headers_sent() ) {
+			header( $private ? 'Cache-Control: private, no-store' : 'Cache-Control: public, max-age=3600' );
+		}
+		if ( wp_safe_redirect( $target, 301 ) ) {
 			exit;
 		}
-		global $wp_query;
-		$wp_query->set_404();
-		remove_action( 'template_redirect', 'redirect_canonical' );
-		status_header( 404 );
-		nocache_headers();
 	}
 }

@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace Linker\Commerce\Planning;
 
+use Linker\Commerce\Account\RepeatInquiry;
 use WC_Session_Handler;
 
 /** Keep private report snapshots and transfer receipts out of the cloned session row. */
@@ -39,7 +40,7 @@ final class SharedCartSession extends WC_Session_Handler {
 				$lines = $this->get( $field );
 				if ( is_array( $lines ) ) {
 					foreach ( $lines as &$line ) {
-						unset( $line[ DraftTransfer::LINE_META ] );
+						unset( $line[ DraftTransfer::LINE_META ], $line[ RepeatInquiry::LINE_META ] );
 					}
 					unset( $line );
 					$this->set( $field, $lines );

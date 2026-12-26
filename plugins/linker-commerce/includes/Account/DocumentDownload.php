@@ -11,6 +11,7 @@ namespace Linker\Commerce\Account;
 
 use Linker\Commerce\Gating\CommerceState;
 use Linker\Commerce\Gating\PriceDisplay;
+use Linker\Commerce\Inquiry\AccountLink;
 use Linker\Commerce\Presentation\AccountLinks;
 use Linker\Commerce\Presentation\PageUrls;
 use Linker\Commerce\Presentation\Tokens;
@@ -169,7 +170,7 @@ final class DocumentDownload {
 	 * @param int $quotation_id Requested quotation ID, or zero for other documents.
 	 */
 	private function deny( int $quotation_id ): void {
-		$query   = $quotation_id > 0 ? array( 'linker_quotation' => $quotation_id ) : array();
+		$query   = AccountLink::owned_args( $quotation_id );
 		$account = wc_get_page_permalink( 'myaccount' );
 		$signin  = $query ? add_query_arg( $query, $account ) : $account;
 		$switch  = $quotation_id > 0 && is_user_logged_in();

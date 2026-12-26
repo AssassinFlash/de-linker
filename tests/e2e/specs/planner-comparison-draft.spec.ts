@@ -1,12 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { instance } from '../lib/instance';
 
-test('the same guest comparison keeps entered details across reload and language change', async ({
-	page,
-}) => {
+async function compareProject(page: Page, consent: 'accept' | 'reject') {
 	page.setDefaultTimeout(15_000);
 	const { url } = instance();
+	// Exercise the actual banner without sending measurements from this test.
+	await page.route('**/*', (route) =>
+		new URL(route.request().url()).origin === new URL(url).origin
+			? route.continue()
+			: route.abort()
+	);
 	await page.goto(url + '/');
+	await page.locator(`[data-cky-tag="${consent}-button"]`).click();
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				sessionStorage.getItem('linker-comparison-draft')
+			)
+		)
+		.toBeNull();
 	const entry = page.locator('[data-linker-planner-entry="home-hero"] a');
 	await entry.click();
 	await page
@@ -20,6 +32,40 @@ test('the same guest comparison keeps entered details across reload and language
 	const facts = page.locator('.sc-preliminary-layout .sc-project-facts');
 	await expect(facts).toContainText('Utrecht');
 	await expect(facts).toContainText('6412 kWh');
+	return { url, entry, facts };
+}
+
+test('declining storage keeps the current comparison open at language change', async ({
+	page,
+}) => {
+	const { facts } = await compareProject(page, 'reject');
+	await page
+		.locator('header')
+		.getByRole('link', { name: 'DE', exact: true })
+		.click();
+	await expect(
+		page.getByRole('link', { name: 'Open the other language in a new tab' })
+	).toHaveAttribute('target', '_blank');
+	await expect(facts).toContainText('Utrecht');
+	await expect(facts).toContainText('6412 kWh');
+	expect(
+		await page.evaluate(() =>
+			sessionStorage.getItem('linker-comparison-draft')
+		)
+	).toBeNull();
+});
+
+test('the same guest comparison keeps entered details across reload and language change', async ({
+	page,
+}) => {
+	const { url, entry, facts } = await compareProject(page, 'accept');
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				sessionStorage.getItem('linker-comparison-draft')
+			)
+		)
+		.toContain('Utrecht');
 	await page.reload();
 	await expect(facts).toContainText('Utrecht');
 	await expect(facts).toContainText('6412 kWh');

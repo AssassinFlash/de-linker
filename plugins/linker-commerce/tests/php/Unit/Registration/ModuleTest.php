@@ -88,6 +88,10 @@ final class ModuleTest extends TestCase {
 		WP_Mock::expectActionAdded( 'woocommerce_customer_save_address', array( $vat_field, 'after_address_saved' ), 10, 2 );
 		WP_Mock::expectActionAdded( 'woocommerce_checkout_create_order', array( $vat_field, 'on_inquiry' ) );
 		WP_Mock::expectActionAdded( 'woocommerce_before_customer_object_save', array( $vat_field, 'normalize' ) );
+		WP_Mock::expectActionAdded( 'woocommerce_save_account_details_errors', array( $address, 'remember_profile' ), PHP_INT_MAX, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_before_customer_object_save', array( $address, 'preserve_company_contact' ) );
+		WP_Mock::expectFilterAdded( 'woocommerce_address_to_edit', array( $address, 'company_fields' ), 10, 2 );
+		WP_Mock::expectActionAdded( 'woocommerce_after_save_address_validation', array( $address, 'validate_company' ), 10, 4 );
 		WP_Mock::expectFilterAdded( 'option_woocommerce_default_country', array( $address, 'base_location' ) );
 		WP_Mock::expectFilterAdded( 'woocommerce_get_country_locale', array( $address, 'country_locale' ) );
 		// @phpstan-ignore argument.type (an AnyInstance callback, see expect_action_on_any)
