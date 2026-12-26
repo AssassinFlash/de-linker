@@ -437,18 +437,19 @@ final class CompatibilityMatrixPage {
 	 * @param array<string,mixed> $product Localized public model.
 	 */
 	private static function product_link( array $product ): string {
-		return '<span class="lk-compat-product">' . self::thumbnail( $product['thumb_url'], 36 )
+		return '<span class="lk-compat-product">' . self::thumbnail( $product['thumb_url'], 36, (string) $product['name'] )
 			. '<a class="lk-model-card-link" href="' . esc_url( $product['url'] ) . '">' . esc_html( $product['name'] ) . '</a></span>';
 	}
 
 	/**
-	 * Decorative Woo thumbnail beside the single named product link.
+	 * Woo thumbnail beside the single named product link.
 	 *
 	 * @param string $url  Resolved attachment URL.
 	 * @param int    $size Square display size in pixels.
+	 * @param string $alt  Alternative text naming what the thumbnail shows.
 	 */
-	public static function thumbnail( string $url, int $size ): string {
-		return '' === $url ? '' : '<span class="lk-compat-thumb"><img src="' . esc_url( $url ) . '" alt="" loading="lazy" decoding="async" width="' . $size . '" height="' . $size . '"></span>';
+	public static function thumbnail( string $url, int $size, string $alt ): string {
+		return '' === $url ? '' : '<span class="lk-compat-thumb"><img src="' . esc_url( $url ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy" decoding="async" width="' . $size . '" height="' . $size . '"></span>';
 	}
 
 	/**

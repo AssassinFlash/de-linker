@@ -185,7 +185,9 @@ final class BrandCompatibilityPageTest extends TestCase {
 			self::assertSame( (float) $pairs, $xp->evaluate( 'count(//section[@id="residential-pairings"]//tbody/tr)' ) );
 			self::assertSame( 'pylontech' === $slug ? 0.0 : 1.0, $xp->evaluate( 'count(//section[@id="system-requirements"]//tbody/tr)' ) );
 			self::assertSame( 4.0, $xp->evaluate( 'count(//section[@id="brand-compat-faq"]/details)' ) );
-			self::assertGreaterThan( 0, $xp->evaluate( 'count(//details[contains(@class,"lk-brand-compat-models")]//li/span/img[@width="44" and @height="44" and @alt="" and @loading="lazy" and @decoding="async"])' ) );
+			self::assertGreaterThan( 0, $xp->evaluate( 'count(//details[contains(@class,"lk-brand-compat-models")]//li/span/img[@width="44" and @height="44" and string-length(@alt) > 0 and @loading="lazy" and @decoding="async"])' ) );
+			$hardware_images = '//div[@class="lk-brand-compat-hardware"]//img';
+			self::assertSame( $xp->evaluate( 'count(' . $hardware_images . ')' ), $xp->evaluate( 'count(' . $hardware_images . '[string-length(@alt) > 0])' ) );
 			self::assertStringContainsString( 'are verified per connection point upon quotation request.', $html );
 			self::assertDoesNotMatchRegularExpression( '/\b0\s+(?:standalone|hosted|hinterlegte|matched|ZEREZ|certs|Zertifikate|PDFs)\b|91 published models/iu', $html );
 			if ( 'goodwe' === $slug ) {
@@ -201,7 +203,7 @@ final class BrandCompatibilityPageTest extends TestCase {
 				$alternatives = '//section[@class="lk-brand-compat-alternatives"]/a';
 				self::assertSame( 3.0, $xp->evaluate( "count($alternatives)" ) );
 				foreach ( array( 6321, 1959, 1961 ) as $id ) {
-					$image = $xp->evaluate( "string({$alternatives}[@href='/product/$id/']/span/img[@width='36' and @height='36' and @alt='' and @loading='lazy' and @decoding='async']/@src)" );
+					$image = $xp->evaluate( "string({$alternatives}[@href='/product/$id/']/span/img[@width='36' and @height='36' and string-length(@alt) > 0 and @loading='lazy' and @decoding='async']/@src)" );
 					self::assertSame( "/media/$id.webp", $image );
 				}
 			} else {
