@@ -65,6 +65,19 @@ final class ExternalAuthorityProofTest extends TestCase {
 			self::assertStringContainsString( $de ? 'Gewerbliche Speicherlösungen' : 'Commercial & Industrial Storage', $html );
 			self::assertStringContainsString( 'href="' . ExternalAuthorityProof::ZENODO_DATASET_DOI_URL . '"', $html );
 			self::assertStringContainsString( 'href="' . ExternalAuthorityProof::MENDELEY_DATASET_DOI_URL . '"', $html );
+			self::assertStringContainsString( 'href="' . ContactChannels::DIRECTORY_APIS_IO . '"', $html );
+			self::assertStringContainsString( 'APIs.io · EU C&I BESS Grid Compliance API', $html );
+		}
+	}
+
+	/** The expert archive exposes the verified APIs.io catalog entry in both languages. */
+	public function test_expert_publications_renders_apis_io_catalog_entry(): void {
+		$this->plain_text();
+		foreach ( array( 'en', 'de' ) as $lang ) {
+			$html = ExternalAuthorityProof::expert_publications( $lang );
+			self::assertStringContainsString( 'href="' . ContactChannels::DIRECTORY_APIS_IO . '"', $html );
+			self::assertStringContainsString( 'APIs.io · Open API Catalog', $html );
+			self::assertStringContainsString( 'de' === $lang ? 'Katalogeintrag öffnen ↗' : 'Open catalog entry ↗', $html );
 		}
 	}
 

@@ -202,9 +202,10 @@ CSS;
 		$stage .= '<div class="lk-mm-head"><p class="lk-mm-eyebrow">' . esc_html( $de ? 'SYSTEMAUSLEGUNG & PROJEKTÜBERGANG' : 'SYSTEM SIZING & COMMERCIAL DEPLOYMENT' ) . '</p><h2>' . esc_html( $de ? 'Vom technischen Nachweis zur passenden Speicherlösung' : 'Move from grid verification to matched storage hardware' ) . '</h2></div>';
 		$stage .= '<div class="lk-mm-grid">' . $html . '</div>';
 		if ( $with_dois ) {
-			$stage .= '<div class="lk-mm-doi-bar"><span>' . esc_html( $de ? 'Offene Referenzdatensätze (CC BY 4.0):' : 'Open reference datasets (CC BY 4.0):' ) . '</span>';
+			$stage .= '<div class="lk-mm-doi-bar"><span>' . esc_html( $de ? 'Offene Referenzdatensätze und API-Kataloge:' : 'Open reference datasets and API catalogs:' ) . '</span>';
 			$stage .= '<a href="' . esc_url( self::ZENODO_DATASET_DOI_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( 'CERN Zenodo · DOI 10.5281/zenodo.24770020' ) . '</a>';
 			$stage .= '<a href="' . esc_url( self::MENDELEY_DATASET_DOI_URL ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( 'Elsevier Mendeley Data · DOI 10.17632/hr3xxt24r8.1' ) . '</a>';
+			$stage .= '<a href="' . esc_url( ContactChannels::DIRECTORY_APIS_IO ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( 'APIs.io · EU C&I BESS Grid Compliance API' ) . '</a>';
 			$stage .= '</div>';
 		}
 		return $stage . '</section>';
@@ -267,6 +268,15 @@ CSS;
 				'summary' => '',
 				'url'     => self::MCP_REGISTRY_SERVER_URL,
 				'cta'     => $de ? 'Eintrag öffnen ↗' : 'Open entry ↗',
+			),
+			array(
+				'venue'   => 'EU C&I BESS Grid Compliance API',
+				'badge'   => 'Open API Catalog',
+				'date'    => '',
+				'title'   => 'APIs.io · Open API Catalog',
+				'summary' => '',
+				'url'     => ContactChannels::DIRECTORY_APIS_IO,
+				'cta'     => $de ? 'Katalogeintrag öffnen ↗' : 'Open catalog entry ↗',
 			),
 		);
 		$featured = array_slice( $works, 0, 2 );
