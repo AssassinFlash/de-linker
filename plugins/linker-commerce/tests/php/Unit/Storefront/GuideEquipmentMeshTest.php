@@ -52,7 +52,7 @@ final class GuideEquipmentMeshTest extends TestCase {
 			WP_Mock::userFunction( 'get_page_by_path' )->with( $path )->andReturn( new WP_Post( (object) array( 'ID' => $id ) ) );
 		}
 		$this->mock_journal( $entries );
-		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery', 'commercial-solar-backup-retrofit-europe', 'commercial-battery-storage-cabinet-100-261-kwh-europe', 'goodwe-lynx-vs-esa' );
+		$commercial_guides = array( 'ci-storage-peak-shaving-backup-scalability', 'hybrid-inverter-vs-ac-coupled-storage', 'grid-tie-solar-inverter-guide', 'solar-panels-without-battery', 'commercial-solar-backup-retrofit-europe', 'commercial-battery-storage-cabinet-100-261-kwh-europe', 'goodwe-lynx-vs-esa', 'saj-hybrid-inverter-review-h2-hs3-chs2', 'goodwe-hybrid-inverter-review' );
 		foreach ( array( 'en', 'de' ) as $lang ) {
 			WP_Mock::userFunction( 'pll_current_language' )->andReturn( $lang )->byDefault();
 			foreach ( array_keys( $entries ) as $i => $slug ) {
