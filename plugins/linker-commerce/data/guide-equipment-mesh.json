@@ -842,5 +842,84 @@
       "enwg-14a-solarspitzengesetz",
       "vde-ar-n-4105-vs-4110"
     ]
+  },
+  "saj-hybrid-inverter-review-h2-hs3-chs2": {
+    "technical": true,
+    "categories": [
+      "inverters",
+      "home-storage",
+      "battery-systems",
+      "all-in-one-systems",
+      "commercial-storage"
+    ],
+    "solutions": [
+      "solution/commercial-storage"
+    ],
+    "brands": [
+      "saj",
+      "goodwe",
+      "pylontech"
+    ],
+    "skus": [
+      "DLK-SAJ-H225KT3",
+      "DLK-SAJ-B2250HV1",
+      "DLK-SAJ-HS38KT2WP",
+      "DLK-SAJ-BU350TV2PRO",
+      "DLK-SAJ-ATS1T63A",
+      "DLK-SAJ-CHS250KT6X",
+      "DLK-SAJ-CB21003HV5",
+      "DLK-SAJ-EMANAGERC1PRO"
+    ],
+    "topics": [
+      "SAJ hybrid inverter review",
+      "SAJ H2 vs HS3 vs CHS2",
+      "European EU warranty and Modbus control"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110"
+    ]
+  },
+  "goodwe-hybrid-inverter-review": {
+    "technical": true,
+    "categories": [
+      "inverters",
+      "home-storage",
+      "battery-systems",
+      "all-in-one-systems",
+      "commercial-storage",
+      "ev-chargers"
+    ],
+    "solutions": [
+      "solution/commercial-storage"
+    ],
+    "brands": [
+      "goodwe",
+      "pylontech",
+      "saj"
+    ],
+    "skus": [
+      "DLK-GOODWE-GW29999KETAG20",
+      "DLK-GOODWE-GW5KEHAG20",
+      "DLK-GOODWE-GW83BATDG21",
+      "DLK-GOODWE-GW50KET10",
+      "DLK-GOODWE-GW100KETRG10",
+      "DLK-GOODWE-GW2612BATLCDG10",
+      "DLK-GOODWE-GW125261ESALCNG10",
+      "DLK-GOODWE-GW22KHCA20"
+    ],
+    "topics": [
+      "GoodWe hybrid inverter review",
+      "GoodWe ET G2 vs ESA all-in-one",
+      "EMEA V029.1 BYD and Pylontech battery compatibility",
+      "Commercial storage 25–125 kW and 261 kWh"
+    ],
+    "matrix": true,
+    "compliance": [
+      "enwg-14a-solarspitzengesetz",
+      "vde-ar-n-4105-vs-4110",
+      "zerez-id-nelev-4"
+    ]
   }
 }
