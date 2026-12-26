@@ -183,17 +183,17 @@ final class ComplianceHubPage {
 	 * @param list<array<string,mixed>> $models Released equipment in editorial order.
 	 */
 	private static function row_thumbnail( string $label, array $models ): string {
-		$representative = '';
+		$matched = null;
 		preg_match_all( '/\b[A-Z]{2,}\d*(?:-[A-Z0-9]+)*\b/', $label, $series );
 		foreach ( $models as $model ) {
 			if ( '' === $model['thumb_url'] ) {
 				continue;
 			}
 			if ( false !== stripos( $label, $model['model'] ) ) {
-				$representative = $model['thumb_url'];
+				$matched = $model;
 				break;
 			}
-			if ( '' === $representative ) {
+			if ( null === $matched ) {
 				// SAJ inserts the kW class between the family and edition, e.g. HS2-10K-T2-X in the HS2-T2-X series.
 				$series_code = (string) preg_replace( '/-[0-9]+(?:\.[0-9]+)?K-/', '-', $model['model'] );
 				foreach ( $series[0] as $family ) {
@@ -202,13 +202,17 @@ final class ComplianceHubPage {
 						continue;
 					}
 					if ( str_starts_with( $series_code . '-', $family . '-' ) || str_contains( '-' . $series_code . '-', '-' . $family . '-' ) ) {
-						$representative = $model['thumb_url'];
+						$matched = $model;
 						break;
 					}
 				}
 			}
 		}
-		return '' === $representative ? '' : '<img class="lk-ch-row-thumb" src="' . esc_url( $representative ) . '" alt="" width="40" height="40" loading="lazy" decoding="async">';
+		if ( null === $matched ) {
+			return '';
+		}
+		$alt = trim( (string) ( $matched['brand'] ?? '' ) . ' ' . (string) $matched['model'] );
+		return '<img class="lk-ch-row-thumb" src="' . esc_url( $matched['thumb_url'] ) . '" alt="' . esc_attr( '' !== $alt ? $alt : $label ) . '" width="40" height="40" loading="lazy" decoding="async">';
 	}
 
 	/**

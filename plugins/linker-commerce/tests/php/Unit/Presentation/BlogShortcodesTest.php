@@ -12,6 +12,7 @@ namespace Linker\Commerce\Tests\Unit\Presentation;
 use Linker\Commerce\Presentation\BlogShortcodes;
 use Linker\Commerce\Presentation\JournalTitles;
 use Linker\Commerce\Tests\TestCase;
+use Linker\I18n\CoverAlt;
 use WP_Mock;
 use WP_Post;
 use WP_Term;
@@ -62,6 +63,7 @@ final class BlogShortcodesTest extends TestCase {
 	 */
 	public function setUp(): void {
 		parent::setUp();
+		require_once dirname( __DIR__, 5 ) . '/linker-i18n/includes/CoverAlt.php';
 		WP_Mock::userFunction( '__' )->with( 'All posts', 'linker-commerce' )->andReturnUsing( fn(): string => $this->search_heading );
 		$this->plain_text();
 		// These native fragment fixtures have no Polylang source-pair data.
@@ -117,7 +119,6 @@ final class BlogShortcodesTest extends TestCase {
 
 	/** The featured article's translated alt and exact image dimensions reach the journal hero. */
 	public function test_cover_uses_the_explicit_loop_post_and_reviewed_german_alt(): void {
-		require_once dirname( __DIR__, 5 ) . '/linker-i18n/includes/CoverAlt.php';
 		WP_Mock::userFunction( 'shortcode_atts' )->andReturnUsing( 'array_replace' );
 		WP_Mock::userFunction( 'get_post_thumbnail_id' )->with( 12 )->andReturn( 90 );
 		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->with( 90, 'large' )->andReturn( array( 'https://linker.test/cover.webp', 960, 540, true ) );
@@ -618,7 +619,7 @@ final class BlogShortcodesTest extends TestCase {
 		$this->assertStringContainsString( '<article class="lc-block"><a href="https://linker.test/installer-checklist/" class="tv-blog-single-related-card">', $html );
 		$this->assertStringContainsString( '<div class="tv-blog-single-related-img">', $html );
 		$this->assertStringContainsString(
-			'<img src="https://linker.test/up/card.jpg" srcset="https://linker.test/up/card-300x200.jpg 300w, https://linker.test/up/card.jpg 600w" sizes="(max-width: 300px) 100vw, 300px" loading="lazy" alt="" width="600" height="400" decoding="async">',
+			'<img src="https://linker.test/up/card.jpg" srcset="https://linker.test/up/card-300x200.jpg 300w, https://linker.test/up/card.jpg 600w" sizes="(max-width: 300px) 100vw, 300px" loading="lazy" alt="Planning a solar installation" width="600" height="400" decoding="async">',
 			$html
 		);
 		$this->assertStringContainsString( '<time datetime="2026-05-29T00:00:00+00:00">May 29, 2026</time>', $html );
@@ -714,6 +715,7 @@ final class BlogShortcodesTest extends TestCase {
 	 */
 	private function card_reads( WP_Post $related, string $format, string $date ): void {
 		WP_Mock::userFunction( 'pll_get_post' )->andReturnUsing( static fn( $id ) => $id )->byDefault();
+		WP_Mock::userFunction( 'get_post_meta' )->with( (int) $related->ID, CoverAlt::DISPLAY, true )->andReturn( '' )->byDefault();
 		WP_Mock::userFunction( 'get_post_meta' )->with( 700, '_wp_attached_file', true )->andReturn( 'guides/card.jpg' );
 		WP_Mock::userFunction( 'get_post_meta' )->with( 700, '_wp_attachment_image_alt', true )->andReturn( 'Planning a solar installation' );
 		WP_Mock::userFunction( 'wp_get_attachment_image_src' )->andReturn( array( 'https://linker.test/up/card.jpg', 600, 400, false ) )->byDefault();

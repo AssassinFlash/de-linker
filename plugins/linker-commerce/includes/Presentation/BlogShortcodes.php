@@ -573,8 +573,8 @@ final class BlogShortcodes {
 		if ( \is_string( $srcset ) && '' !== $srcset ) {
 			$html .= ' srcset="' . esc_attr( $srcset ) . '"';
 		}
-		// The linked card already names the article in its heading; the thumbnail is decorative.
-		$html .= ' sizes="' . esc_attr( self::CARD_IMAGE_SIZES ) . '" loading="lazy" alt="" width="' . (int) $src[1] . '" height="' . (int) $src[2] . '" decoding="async">';
+		// The thumbnail reuses the article cover's localized alternative text.
+		$html .= ' sizes="' . esc_attr( self::CARD_IMAGE_SIZES ) . '" loading="lazy" alt="' . esc_attr( self::cover_alt( (int) $post->ID, $image_id ) ) . '" width="' . (int) $src[1] . '" height="' . (int) $src[2] . '" decoding="async">';
 		return $html;
 	}
 
