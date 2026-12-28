@@ -48,7 +48,7 @@ $active_step     = Fields::active_step();
 		<div class="linker-auth-unit">
 
 			<aside class="linker-auth-brand" aria-hidden="true">
-				<img class="linker-auth-brand-logo" src="<?php echo esc_url( $brand_logo ); ?>" alt="" width="124" height="47" decoding="async">
+				<img class="linker-auth-brand-logo" src="<?php echo esc_url( $brand_logo ); ?>" alt="Linker" width="124" height="47" decoding="async">
 				<div>
 					<p class="linker-auth-brand-title"><?php esc_html_e( 'Create your partner account', 'linker-commerce' ); ?></p>
 					<p class="linker-auth-brand-sub"><?php esc_html_e( 'Manage your inquiries, view net prices and find documents in one place.', 'linker-commerce' ); ?></p>
