@@ -35,7 +35,7 @@ $brand_workspace = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" 
 $brand_panel = static function ( string $title, string $subtitle, array $points ) use ( $brand_logo, $brand_check, $brand_documents, $brand_workspace ): void {
 	?>
 	<aside class="linker-auth-brand" aria-hidden="true">
-		<img class="linker-auth-brand-logo" src="<?php echo esc_url( $brand_logo ); ?>" alt="" width="124" height="47" decoding="async">
+		<img class="linker-auth-brand-logo" src="<?php echo esc_url( $brand_logo ); ?>" alt="Linker" width="124" height="47" decoding="async">
 		<div>
 			<p class="linker-auth-brand-title"><?php echo esc_html( $title ); ?></p>
 			<p class="linker-auth-brand-sub"><?php echo esc_html( $subtitle ); ?></p>

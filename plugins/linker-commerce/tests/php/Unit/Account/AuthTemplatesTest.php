@@ -403,6 +403,77 @@ final class AuthTemplatesTest extends TestCase {
 	}
 
 	/**
+	 * Both guest cards render their brand logo with `alt="Linker"` inside the
+	 * `aria-hidden` brand panel, leaving no unnamed image in the emitted DOM.
+	 *
+	 * @testWith [false, "form-login.php"]
+	 *           [true, "form-register.php"]
+	 * @param bool   $is_register Whether the request targets the register endpoint.
+	 * @param string $label       Template label for failure output.
+	 */
+	public function test_both_guest_cards_name_their_brand_logo( bool $is_register, string $label ): void {
+		$this->plain_text();
+		$this->options(
+			array(
+				'woocommerce_enable_myaccount_registration' => 'yes',
+				'woocommerce_registration_generate_username' => 'yes',
+				'woocommerce_registration_generate_password' => 'no',
+				\Linker\Commerce\Settings\Options::TEAM_TO => '',
+			)
+		);
+		WP_Mock::userFunction( 'is_account_page', array( 'return' => true ) );
+		WP_Mock::userFunction( 'is_user_logged_in', array( 'return' => false ) );
+		WP_Mock::userFunction(
+			'is_wc_endpoint_url',
+			array(
+				'return' => static function ( string $endpoint = '' ) use ( $is_register ): bool {
+					return $is_register && ( '' === $endpoint || AuthTemplates::REGISTER_ENDPOINT === $endpoint );
+				},
+			)
+		);
+		WP_Mock::userFunction( 'wc_get_account_endpoint_url', array( 'return' => 'https://example.test/my-account/register/' ) );
+		WP_Mock::userFunction( 'wc_get_page_permalink', array( 'return' => 'https://example.test/my-account/' ) );
+		WP_Mock::userFunction( 'wp_lostpassword_url', array( 'return' => 'https://example.test/my-account/lost-password/' ) );
+		WP_Mock::userFunction( 'wc_wp_theme_get_element_class_name', array( 'return' => '' ) );
+		WP_Mock::userFunction( 'wp_nonce_field' );
+
+		$actions = $is_register
+			? array(
+				'woocommerce_before_customer_login_form',
+				'woocommerce_register_form_tag',
+				'woocommerce_register_form_start',
+				'woocommerce_register_form',
+				'woocommerce_register_form_end',
+				'woocommerce_after_customer_login_form',
+			)
+			: array(
+				'woocommerce_before_customer_login_form',
+				'woocommerce_login_form_start',
+				'woocommerce_login_form',
+				'woocommerce_login_form_end',
+				'woocommerce_lostpassword_form',
+				'woocommerce_after_customer_login_form',
+			);
+		foreach ( $actions as $action ) {
+			WP_Mock::expectAction( $action );
+		}
+
+		$path = ( new AuthTemplates() )->template( '/woo/native.php', 'myaccount/form-login.php' );
+		ob_start();
+		require $path;
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( '<aside class="linker-auth-brand" aria-hidden="true">', $html, $label );
+		$this->assertStringContainsString(
+			'<img class="linker-auth-brand-logo" src="http://linker.test/wp-content/plugins/linker-commerce/assets/linker-logo-wordmark.webp" alt="Linker" width="124" height="47" decoding="async">',
+			$html,
+			$label
+		);
+		$this->assertDoesNotMatchRegularExpression( '/<img\b(?![^>]*\balt="[^"]+")/i', $html, $label );
+		$this->assertConditionsMet();
+	}
+
+	/**
 	 * The one-click sign-out lands with `signed-out`: the account page adds
 	 * WooCommerce's own notice, once, and only for a guest.
 	 */
