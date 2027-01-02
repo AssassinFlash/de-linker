@@ -336,14 +336,15 @@ final class RedirectsTest extends TestCase {
 	 * Every table the plugin ships, loaded and shaped as the ticket's counts
 	 * state them (the Advisor's three entries joined the retired tools with
 	 * #66; six product slugs from SEOPress's deletion notices joined with
-	 * #252).
+	 * #252; three product slugs and four crawler-hit 404 paths joined with
+	 * #79).
 	 */
 	public function test_the_maps_load_with_the_ticket_counts(): void {
 		$maps = Redirects::maps();
 		$this->assertNotNull( $maps );
-		$this->assertCount( 327, $maps['products'] );
+		$this->assertCount( 330, $maps['products'] );
 		$this->assertCount( 39, $maps['categories'] );
-		$this->assertCount( 66, $maps['retired_tools'] );
+		$this->assertCount( 70, $maps['retired_tools'] );
 		$this->assertSame( array( 'checkout', 'kasse' ), $maps['checkout']['slugs'] );
 		$this->assertSame( '/proforma-request/', $maps['checkout']['target'] );
 	}
@@ -498,6 +499,8 @@ final class RedirectsTest extends TestCase {
 			'/de/produkt-kategorie/unkategorisiert/' => '/de/produkte/',
 			'/product-category-sitemap1.xml'         => '/product_cat-sitemap1.xml',
 			'/product-category-sitemap1.xml/'        => '/product_cat-sitemap1.xml',
+			'/eu-grid-compliance/vde-ar-n-4110/'     => '/eu-grid-compliance/vde-ar-n-4105-vs-4110/',
+			'/de/eu-netzkonformitaet/vde-ar-n-4110/' => '/de/eu-netzkonformitaet/vde-ar-n-4105-vs-4110/',
 		) as $path => $expected ) {
 			$this->assertSame( self::HOME . $expected, $redirects->target( $path ), $path );
 		}
@@ -571,6 +574,7 @@ final class RedirectsTest extends TestCase {
 			array( 'ecoflow-ef-bd-jc-s1', 'accessories', 'zubehoer' ),
 			array( 'goodwe-lynx-home-a-g4-stackable-lfp-battery-module-3-3-kwh', 'home-storage', 'heimspeicher' ),
 			array( 'goodwe-lynx-home-f-f-plus-hv-battery-system-6-6-16-4-kwh', 'home-storage', 'heimspeicher' ),
+			array( 'goodwe-lynx-home-f-16-38-kwh-pcu-base-5-x-lx-f3-3-h', 'home-storage', 'heimspeicher' ),
 			array( 'mbs-kbu-58-400-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
 			array( 'mbs-kbu-58-800-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
 			array( 'mbs-kbu-58-1000-5-a-split-core-current-transformer-class-0-5', 'meters-current-transformers', 'zubehoer/energiezaehler-stromwandler' ),
@@ -827,6 +831,14 @@ final class RedirectsTest extends TestCase {
 			self::HOME . '/solution-configurator/',
 			( new Redirects() )->target( '/quote-configurator/' )
 		);
+		$this->assertSame(
+			self::HOME . '/solution-configurator/',
+			( new Redirects() )->target( '/design/' )
+		);
+		$this->assertSame(
+			self::HOME . '/de/loesungskonfigurator/',
+			( new Redirects() )->target( '/de/design/' )
+		);
 
 		try {
 			$_SERVER['QUERY_STRING'] = 'utm_source=newsletter';
@@ -837,6 +849,14 @@ final class RedirectsTest extends TestCase {
 			$this->assertSame(
 				self::HOME . '/de/loesungskonfigurator/?utm_source=newsletter',
 				( new Redirects() )->target( '/de/angebots-konfigurator/' )
+			);
+			$this->assertSame(
+				self::HOME . '/solution-configurator/?utm_source=newsletter',
+				( new Redirects() )->target( '/design/' )
+			);
+			$this->assertSame(
+				self::HOME . '/de/loesungskonfigurator/?utm_source=newsletter',
+				( new Redirects() )->target( '/de/design/' )
 			);
 			$_SERVER['QUERY_STRING'] = 'step=other&%73tep=roof&pv_kwp=10&pv_kwp=20&annual_kwh=4500';
 			$this->assertSame(
@@ -1196,6 +1216,8 @@ final class RedirectsTest extends TestCase {
 			'saj-ek90-bu5-9-0-tv-battery-pack-9-kwh-314-ah-lfp' => array( 'saj-bu2-5-0-hv1', 'saj-bu2-5-0-hv1' ),
 			'saj-cb3-l261'     => array( 'saj-cb2-100-3-hv5', 'saj-cb2-100-3-hv5' ),
 			'goodwe-gw50k-btc' => array( 'goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter', 'goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter' ),
+			'goodwe-gw50k-etr-g10-50-kw-three-phase-hybrid-inverter' => array( 'goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter', 'goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter' ),
+			'goodwe-gw50k-etr-g10-50-kw-dreiphasiger-hybridwechselrichter' => array( 'goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter', 'goodwe-gw100k-etr-g10-100-kw-dreiphasiger-hybridwechselrichter' ),
 		);
 		foreach ( $models as $old => list( $english, $german ) ) {
 			$en                     = self::HOME . '/product/' . $english . '/';

@@ -328,7 +328,10 @@
 		"staubli-pv-kbt4-evo-2a-6i": "/product-category/accessories/",
 		"staubli-pv-kst4-evo-2a-6i": "/product-category/accessories/",
 		"trina-solar-ts4-f2": "/product-category/accessories/",
-		"trina-solar-ts4-m2": "/product-category/accessories/"
+		"trina-solar-ts4-m2": "/product-category/accessories/",
+		"goodwe-lynx-home-f-16-38-kwh-pcu-base-5-x-lx-f3-3-h": "/product-category/home-storage/",
+		"goodwe-gw50k-etr-g10-50-kw-three-phase-hybrid-inverter": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/",
+		"goodwe-gw50k-etr-g10-50-kw-dreiphasiger-hybridwechselrichter": "/product/goodwe-gw100k-etr-g10-100-kw-three-phase-hybrid-inverter/"
 	},
 	"categories": {
 		"ci-speicher": "/product-category/commercial-storage/",
@@ -473,6 +476,10 @@
 		"/de/registrieren/": "/de/mein-konto/registrieren/",
 		"/impressum/": "/de/impressum/",
 		"/wp-content/uploads/2026/07/our-gen-saj-hs2-panel-night.png/": "/wp-content/uploads/2026/07/our-gen-saj-hs2-panel-night.webp",
-		"/wp-content/uploads/2026/07/goodwe-bt-series-official-803x1024.png/": "/product-category/inverters/"
+		"/wp-content/uploads/2026/07/goodwe-bt-series-official-803x1024.png/": "/product-category/inverters/",
+		"/eu-grid-compliance/vde-ar-n-4110/": "/eu-grid-compliance/vde-ar-n-4105-vs-4110/",
+		"/de/eu-netzkonformitaet/vde-ar-n-4110/": "/de/eu-netzkonformitaet/vde-ar-n-4105-vs-4110/",
+		"/design/": "/solution-configurator/",
+		"/de/design/": "/de/loesungskonfigurator/"
 	}
 }
